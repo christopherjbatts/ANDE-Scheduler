@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · ANDE Personnel Scheduler</title>
+  <link rel="icon" href="/static/img/acuren_logo.png">
+  <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-card">
+      <img src="/static/img/acuren_logo.png" alt="Acuren">
+      <h1>ANDE Personnel Scheduler</h1>
+      <p class="sub">Houston Area Operations · Authorized users only</p>
+      <form id="login-form" autocomplete="on">
+        <label class="field">Username
+          <input type="text" name="username" autocomplete="username" required autofocus>
+        </label>
+        <label class="field">Password
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <div class="error" id="login-error" role="alert"></div>
+        <button class="btn primary" type="submit" style="justify-content:center">Sign in</button>
+      </form>
+    </div>
+  </div>
+  <script type="module" src="/static/js/login.js"></script>
+</body>
+</html>

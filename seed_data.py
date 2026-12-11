@@ -1,0 +1,27 @@
+"""
+Roster seed (the 14 ANDE technicians, Houston Area Operations).
+
+Only facts supplied by Chris are seeded here. No client assignments are
+fabricated - real schedule data comes from scripts/import_workbook.py
+(or Admin > Import Workbook) run against the Rev.0 .xlsm workbook.
+"""
+
+ROSTER = [
+    # name, job_class, secondary_job_class, methods, third-party certs, offshore, ropes, notes
+    dict(name="Flavio Silva",    job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT", "AUT"], certs=[], offshore=False, ropes=False),
+    dict(name="Marko Alekszity", job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT", "AUT"], certs=[], offshore=False, ropes=False),
+    dict(name="Rodrigo Silva",   job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT", "AUT"], certs=[], offshore=False, ropes=False),
+    dict(name="Eric Scanlin",    job_class="435", secondary_job_class="", methods=["PAUT"], certs=["Ropes/SPRAT", "Offshore/BOSIET"], offshore=True, ropes=True),
+    dict(name="Michael Walker",  job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT"], certs=[], offshore=False, ropes=False),
+    dict(name="Nabil Ward",      job_class="435", secondary_job_class="", methods=["AUT", "UTSW"], certs=[], offshore=False, ropes=False),
+    dict(name="Randy Tankersly", job_class="435", secondary_job_class="", methods=["PAUT"], certs=["Ropes/SPRAT", "Offshore/BOSIET"], offshore=True, ropes=True),
+    dict(name="Yong Ton",        job_class="435", secondary_job_class="", methods=["PAUT"], certs=["Ropes/SPRAT", "Offshore/BOSIET"], offshore=True, ropes=True),
+    dict(name="Eric Hallberg",   job_class="435", secondary_job_class="", methods=["PAUT", "GUL"], certs=[], offshore=False, ropes=False),
+    dict(name="Raafat Ghattas",  job_class="435", secondary_job_class="470", methods=["PAUT"], certs=["QUPA"], offshore=False, ropes=False,
+         notes="Dual job class 435 / 470 (listed under both on the source roster)."),
+    dict(name="Justin Cosio",    job_class="435", secondary_job_class="", methods=["PAUT"], certs=["QUPA", "QUTE", "ISQ"], offshore=False, ropes=False),
+    dict(name="Amine Brittain",  job_class="435", secondary_job_class="", methods=["PAUT"], certs=["QUPA"], offshore=False, ropes=False),
+    dict(name="Giang Nguyen",    job_class="407", secondary_job_class="", methods=["UT"], certs=["ACCP", "CWI"], offshore=False, ropes=False,
+         notes="ACCP UT / CWI (job class 407)."),
+    dict(name="Marco Rojas",     job_class="435", secondary_job_class="", methods=["PAUT"], certs=[], offshore=False, ropes=False),
+]

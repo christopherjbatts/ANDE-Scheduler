@@ -1,0 +1,33 @@
+/* Print stylesheet - mirrors the original call-out schedule (week blocks, tech rows, END OF WEEK dividers). */
+.callout-page { background: #fff; color: #000; margin: 0 auto 16px; padding: 14px; max-width: 1400px; box-shadow: 0 2px 8px rgba(0,0,0,.15);
+  font-family: Arial, Helvetica, sans-serif; }
+.callout-head { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid #012B5D; padding-bottom: 6px; margin-bottom: 6px; }
+.callout-head img { height: 34px; }
+.callout-head .h1 { font-weight: 700; font-size: 15px; color: #012B5D; }
+.callout-head .h2 { font-size: 11px; color: #333; }
+.callout-head .right { margin-left: auto; text-align: right; font-size: 11px; }
+table.callout { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5px; }
+table.callout th, table.callout td { border: 1px solid #555; padding: 3px 4px; vertical-align: top; word-wrap: break-word; }
+table.callout thead th { background: #012B5D; color: #fff; font-weight: 700; text-align: center; }
+table.callout th.techh { width: 120px; text-align: left; }
+table.callout th.jc { width: 46px; }
+table.callout td.tname { font-weight: 700; }
+table.callout td.cell { height: 34px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+table.callout td.cell .c { font-weight: 700; display: block; }
+table.callout .eowcol { width: 18px; background: #1B1B1B !important; color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+table.callout .eowcol span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 7px; letter-spacing: .06em; }
+.eow-divider { background: #1B1B1B; color: #fff; text-align: center; font-weight: 700; font-size: 10px; letter-spacing: .3em; padding: 3px;
+  margin: 4px 0 10px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.callout-foot { font-size: 9px; color: #444; display: flex; justify-content: space-between; margin-top: 4px; }
+
+@media print {
+  @page { size: landscape; margin: 8mm; }
+  body { background: #fff !important; }
+  body.printing > *:not(#print-root) { display: none !important; }
+  body.printing #print-root { display: block !important; position: static; overflow: visible; background: #fff; }
+  body.printing .print-toolbar { display: none !important; }
+  body.printing .print-pages { padding: 0; }
+  .callout-page { box-shadow: none; margin: 0; padding: 0; max-width: none; page-break-after: always; break-after: page; }
+  .callout-page:last-child { page-break-after: auto; break-after: auto; }
+  table.callout tr { page-break-inside: avoid; }
+}

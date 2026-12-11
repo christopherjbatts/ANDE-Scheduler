@@ -1,0 +1,256 @@
+"""SQLite schema, migrations and seed loader.
+
+Migrations are an ordered list of SQL scripts. To change the schema, APPEND a new
+entry to MIGRATIONS (never edit an old one); it runs automatically on next start.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import secrets
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .seed_data import ROSTER
+
+log = logging.getLogger("ande.db")
+
+MIGRATIONS: list[str] = [
+    # 1 - initial schema
+    """
+    CREATE TABLE users (
+        id INTEGER PRIMARY KEY,
+        username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        display_name TEXT NOT NULL DEFAULT '',
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('admin','lead','viewer')),
+        active INTEGER NOT NULL DEFAULT 1,
+        session_version INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE TABLE technicians (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        job_class TEXT NOT NULL DEFAULT '',
+        secondary_job_class TEXT NOT NULL DEFAULT '',
+        methods TEXT NOT NULL DEFAULT '[]',          -- JSON list
+        offshore INTEGER NOT NULL DEFAULT 0,
+        ropes INTEGER NOT NULL DEFAULT 0,
+        equipment_comm_sent INTEGER NOT NULL DEFAULT 0,
+        equipment_list_confirmed INTEGER NOT NULL DEFAULT 0,
+        ande_notes TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE TABLE assignments (
+        id INTEGER PRIMARY KEY,
+        technician_id INTEGER NOT NULL REFERENCES technicians(id) ON DELETE CASCADE,
+        client TEXT NOT NULL,
+        location TEXT NOT NULL DEFAULT '',
+        start_date TEXT NOT NULL,
+        end_date TEXT NOT NULL,
+        shift TEXT NOT NULL DEFAULT '',
+        crew_size INTEGER,
+        method TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT 'manual',       -- manual | workbook | restore
+        created_by TEXT NOT NULL DEFAULT '',
+        updated_by TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        CHECK (end_date >= start_date)
+    );
+    CREATE INDEX ix_assign_tech_dates ON assignments(technician_id, start_date, end_date);
+    CREATE TABLE certifications (
+        id INTEGER PRIMARY KEY,
+        technician_id INTEGER NOT NULL REFERENCES technicians(id) ON DELETE CASCADE,
+        cert_type TEXT NOT NULL,
+        level TEXT NOT NULL DEFAULT '',
+        cert_number TEXT NOT NULL DEFAULT '',
+        issuer TEXT NOT NULL DEFAULT '',
+        issue_date TEXT,
+        expiration_date TEXT,
+        training_status TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT '',
+        source TEXT NOT NULL DEFAULT 'manual',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE INDEX ix_cert_tech ON certifications(technician_id);
+    CREATE TABLE equipment (
+        id INTEGER PRIMARY KEY,
+        asset_id TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'Other',
+        serial_number TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'Available',
+        technician_id INTEGER REFERENCES technicians(id) ON DELETE SET NULL,
+        checkout_date TEXT,
+        calibration_due TEXT,
+        notes TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE TABLE equipment_events (
+        id INTEGER PRIMARY KEY,
+        equipment_id INTEGER NOT NULL REFERENCES equipment(id) ON DELETE CASCADE,
+        action TEXT NOT NULL,
+        technician_id INTEGER REFERENCES technicians(id) ON DELETE SET NULL,
+        technician_name TEXT NOT NULL DEFAULT '',
+        detail TEXT NOT NULL DEFAULT '',
+        username TEXT NOT NULL DEFAULT '',
+        at TEXT NOT NULL
+    );
+    CREATE TABLE audit_log (
+        id INTEGER PRIMARY KEY,
+        at TEXT NOT NULL,
+        username TEXT NOT NULL,
+        action TEXT NOT NULL,
+        entity TEXT NOT NULL,
+        entity_id INTEGER,
+        detail TEXT NOT NULL DEFAULT ''
+    );
+    """,
+]
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def connect(db_path: Path | str) -> sqlite3.Connection:
+    conn = sqlite3.connect(str(db_path), timeout=15, detect_types=0, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 15000")
+    return conn
+
+
+@contextmanager
+def session(db_path):
+    conn = connect(db_path)
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def migrate(conn: sqlite3.Connection) -> int:
+    conn.execute("CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL)")
+    row = conn.execute("SELECT version FROM schema_version").fetchone()
+    current = row["version"] if row else 0
+    if not row:
+        conn.execute("INSERT INTO schema_version (version) VALUES (0)")
+    for i, script in enumerate(MIGRATIONS[current:], start=current + 1):
+        log.info("Applying migration %s", i)
+        conn.executescript("BEGIN;" + script + f"; UPDATE schema_version SET version = {i}; COMMIT;")
+    return len(MIGRATIONS)
+
+
+def row_to_dict(row: sqlite3.Row | None) -> dict | None:
+    if row is None:
+        return None
+    d = dict(row)
+    if "methods" in d and isinstance(d["methods"], str):
+        try:
+            d["methods"] = json.loads(d["methods"])
+        except ValueError:
+            d["methods"] = [m for m in d["methods"].split("/") if m]
+    for k in ("offshore", "ropes", "equipment_comm_sent", "equipment_list_confirmed", "active"):
+        if k in d and d[k] is not None:
+            d[k] = bool(d[k])
+    return d
+
+
+def audit(conn, username: str, action: str, entity: str, entity_id=None, detail: str = ""):
+    conn.execute(
+        "INSERT INTO audit_log (at, username, action, entity, entity_id, detail) VALUES (?,?,?,?,?,?)",
+        (now_iso(), username or "", action, entity, entity_id, detail[:2000]),
+    )
+
+
+def seed_roster(conn: sqlite3.Connection) -> int:
+    if conn.execute("SELECT COUNT(*) FROM technicians").fetchone()[0]:
+        return 0
+    ts = now_iso()
+    for order, t in enumerate(ROSTER, start=1):
+        cur = conn.execute(
+            """INSERT INTO technicians (name, job_class, secondary_job_class, methods, offshore, ropes,
+                   notes, sort_order, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (t["name"], t["job_class"], t["secondary_job_class"], json.dumps(t["methods"]),
+             int(t["offshore"]), int(t["ropes"]), t.get("notes", ""), order, ts, ts),
+        )
+        tech_id = cur.lastrowid
+        for ctype in list(t["methods"]) + list(t["certs"]):
+            conn.execute(
+                """INSERT INTO certifications (technician_id, cert_type, training_status, notes, source,
+                       created_at, updated_at) VALUES (?,?,?,?,?,?,?)""",
+                (tech_id, ctype, "On File - Verify Dates",
+                 "Seeded from roster - add cert number, issue and expiration dates.", "seed", ts, ts),
+            )
+    log.info("Seeded %d technicians", len(ROSTER))
+    return len(ROSTER)
+
+
+def _upsert_seed_user(conn, settings, username, password, role):
+    from .auth import hash_password  # local import avoids a cycle
+    existing = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
+    ts = now_iso()
+    if existing:
+        if settings.reset_seed_passwords:
+            conn.execute(
+                "UPDATE users SET password_hash=?, role=?, active=1, session_version=session_version+1, updated_at=? WHERE id=?",
+                (hash_password(password, settings.pbkdf2_iterations), role, ts, existing["id"]),
+            )
+            log.warning("RESET_SEED_PASSWORDS: password for %r reset from environment.", username)
+        return
+    conn.execute(
+        "INSERT INTO users (username, display_name, password_hash, role, created_at, updated_at) VALUES (?,?,?,?,?,?)",
+        (username, username, hash_password(password, settings.pbkdf2_iterations), role, ts, ts),
+    )
+    log.info("Created %s account %r from environment.", role, username)
+
+
+def seed_users(conn: sqlite3.Connection, settings) -> None:
+    if settings.admin_username and settings.admin_password:
+        _upsert_seed_user(conn, settings, settings.admin_username, settings.admin_password, "admin")
+    if settings.viewer_username and settings.viewer_password:
+        _upsert_seed_user(conn, settings, settings.viewer_username, settings.viewer_password, "viewer")
+
+    has_admin = conn.execute("SELECT COUNT(*) FROM users WHERE role='admin' AND active=1").fetchone()[0]
+    if has_admin:
+        return
+    if settings.is_dev:
+        _upsert_seed_user(conn, settings, "admin", "admin-dev-password", "admin")
+        log.warning("DEV MODE: created admin / admin-dev-password. Never use this in production.")
+    else:
+        pw = secrets.token_urlsafe(14)
+        _upsert_seed_user(conn, settings, settings.admin_username or "admin", pw, "admin")
+        log.warning("=" * 70)
+        log.warning("No ADMIN_USERNAME/ADMIN_PASSWORD set. Generated a one-time admin login:")
+        log.warning("  username: %s   password: %s", settings.admin_username or "admin", pw)
+        log.warning("Log in, then change it (or set ADMIN_PASSWORD + RESET_SEED_PASSWORDS=1).")
+        log.warning("=" * 70)
+
+
+def init_db(settings) -> None:
+    Path(settings.db_path).parent.mkdir(parents=True, exist_ok=True)
+    conn = connect(settings.db_path)
+    try:
+        conn.execute("PRAGMA journal_mode = WAL")
+        migrate(conn)
+        seed_roster(conn)
+        seed_users(conn, settings)
+        conn.commit()
+    finally:
+        conn.close()

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ANDE Personnel Scheduler · Acuren Houston Area Operations</title>
+  <link rel="icon" href="/static/img/acuren_logo.png">
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <link rel="stylesheet" href="/static/css/print.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/static/img/acuren_logo.png" alt="Acuren">
+      <div class="titles">
+        <div class="t1">ANDE Equipment Services</div>
+        <div class="t2">Houston Area Operations · Personnel Scheduler</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-view="schedule">Schedule</button>
+      <button class="tab" data-view="certs">Certifications</button>
+      <button class="tab" data-view="equipment">Equipment</button>
+      <button class="tab" data-view="users" data-admin hidden>Users</button>
+      <button class="tab" data-view="data" data-admin hidden>Import / Backup</button>
+    </nav>
+    <div class="userbox">
+      <span id="user-name"></span><span id="user-role" class="role-badge"></span>
+      <button class="btn small ghost" id="btn-password" title="Change password">Password</button>
+      <button class="btn small" id="btn-logout">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= SCHEDULE ================= -->
+    <section class="view active" id="view-schedule">
+      <div class="schedule-layout">
+        <aside class="card sidebar" id="filters"></aside>
+        <div>
+          <div class="toolbar">
+            <button class="btn only-mobile" id="btn-filters">☰ Filters</button>
+            <div class="seg" id="view-mode">
+              <button data-mode="grid" class="active">Grid</button>
+              <button data-mode="list">Week list</button>
+            </div>
+            <select id="jump-month" title="Jump to month"></select>
+            <button class="btn" id="btn-today">Today</button>
+            <span class="spacer"></span>
+            <button class="btn primary" id="btn-add" data-editor hidden>+ Assignment</button>
+            <button class="btn" id="btn-print">Print preview</button>
+            <div class="dropdown">
+              <button class="btn" id="btn-export">Export ▾</button>
+              <div class="dropdown-menu" id="export-menu" hidden>
+                <a href="/api/export/schedule.xlsx">Excel call-out schedule (.xlsx)</a>
+                <a href="/api/export/assignments.csv">Assignments (.csv)</a>
+                <a href="/api/export/backup.json">Full JSON backup</a>
+              </div>
+            </div>
+          </div>
+          <div id="conflict-banner"></div>
+          <div class="legend" id="legend"></div>
+          <div class="grid-wrap" id="grid-wrap"></div>
+          <div class="list-view" id="list-view" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CERTIFICATIONS ================= -->
+    <section class="view" id="view-certs"></section>
+
+    <!-- ================= EQUIPMENT ================= -->
+    <section class="view" id="view-equipment"></section>
+
+    <!-- ================= ADMIN ================= -->
+    <section class="view" id="view-users"></section>
+    <section class="view" id="view-data"></section>
+  </main>
+
+  <div id="modal-root"></div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div id="print-root" hidden></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>
