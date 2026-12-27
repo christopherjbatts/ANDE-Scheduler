@@ -13,6 +13,8 @@ export const state = {
   },
   mode: 'grid',
   listWeek: 0,
+  dailyWeek: 0,
+  dailyDay: null,   // ISO date when the daily view is focused on one day, else null (whole week)
 };
 
 const listeners = {};

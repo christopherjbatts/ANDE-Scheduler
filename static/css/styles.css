@@ -241,3 +241,24 @@ table.data tr:hover td { background: var(--slate-100); }
   .tech-list { max-height: 220px; }
   dl.detail { grid-template-columns: 1fr; }
 }
+
+/* ---------- daily view ---------- */
+.daily-nav { margin: 8px; }
+.daily-nav .daily-title { min-width: 230px; text-align: center; color: var(--navy); }
+.daily-nav .day-tabs { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.daily-hint { margin: 0 8px 8px; }
+.quick-range { margin-top: 2px; }
+table.grid.daily { width: 100%; }
+table.grid.daily thead tr.days th { top: 0; height: 42px; font-size: 12px; padding: 4px 6px; text-align: center; }
+table.grid.daily thead th.day[data-head-day] { cursor: pointer; }
+table.grid.daily thead th.day.today { background: var(--red); }
+table.grid.daily thead th.day.weekend { background: #0B3D7A; }
+table.grid.daily thead th.day.today.weekend { background: var(--red); }
+table.grid.daily td.day { min-width: 120px; height: 60px; padding: 3px; cursor: default; }
+table.grid.daily td.day.editable { cursor: copy; }
+table.grid.daily td.day.editable:hover { background: var(--navy-3); }
+table.grid.daily td.day.today { background: #FFF8F8; }
+table.grid.daily td.day.conflict { background: repeating-linear-gradient(45deg, #FFF5F5, #FFF5F5 6px, #FFE3E3 6px, #FFE3E3 12px); }
+table.grid.daily td.day.single { min-width: 320px; }
+table.grid.daily td.day.single .chip { white-space: normal; font-size: 13px; padding: 6px 8px; }
+table.grid.daily .chip .sub.span { opacity: .75; font-style: italic; }

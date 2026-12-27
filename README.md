@@ -10,6 +10,7 @@ A small, deploy-ready web app that replaces the macro-enabled
 | Module | What it does |
 |---|---|
 | Schedule grid | 14 techs × 55 Monday–Sunday week blocks (Jan 5 2026 → Jan 24 2027) with **END OF WEEK** markers, colour-coded by client, hover/click for full detail, add/edit/delete, jump-to-month / today, phone "Week list" view |
+| Daily view | **Daily** button next to **Weekly**: technicians × Mon–Sun of one week (◀ ▶ to change week), or **Single day** / a day tab to focus one day. Click a day cell to assign a task for that day, or extend it to a range of days in the dialog (Single day / Mon–Fri / Whole week shortcuts). Existing weekly assignments show on each day they cover; opening one from the daily view offers **Edit <day> only** / **Clear <day> only**, which splits that day out and leaves the other days unchanged (`POST /api/assignments/{id}/day`). Schema migration 2 adds a date index only; existing data is untouched |
 | Login & roles | Username/password, signed HTTP-only cookie. `admin` (everything + users + imports), `lead` (edit schedule/certs/equipment), `viewer` (read-only for field techs) |
 | Certifications | Per-tech records (PAUT, TOFD, AUT, UTT, MT, PT, VT, PMI, CWI, ANDE Level III, QUPA, QUTE, ISQ, Ropes/SPRAT, Offshore/BOSIET …), expiry badges (Expired / Expiring < 60 days / Valid), training status, ANDE-notes flags *equipment communication sent* and *equipment list confirmed* |
 | Equipment | Inventory (AUT/TOFD/Navi kits, OmniScan units, wedges, cal blocks …), status (Available/Assigned/Calibration/Repair), assign/return to techs, history, "who has what" |
@@ -203,7 +204,7 @@ ande-scheduler/
 │   ├── index.html, login.html
 │   ├── css/styles.css         ← theme variables at the top (navy #012B5D)
 │   ├── css/print.css          ← call-out print layout
-│   └── js/                    ← api, state, util, filters, grid, modals, certs, equipment, users, print, app, login
+│   └── js/                    ← api, state, util, filters, grid, daily, modals, certs, equipment, users, print, app, login
 ├── scripts/import_workbook.py, scripts/manage_users.py
 ├── tests/                     ← pytest suite
 ├── deploy/                    ← systemd unit, Caddyfile, nginx.conf

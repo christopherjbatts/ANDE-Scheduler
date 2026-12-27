@@ -2,7 +2,8 @@
 import { api } from './api.js';
 import { canEdit, isAdmin, loadMeta, loadSchedule, loadTechs, on, state } from './state.js';
 import { renderFilters } from './filters.js';
-import { attachGridEvents, currentWeekIndex, jumpToWeek, renderGrid, renderList, setMode } from './grid.js';
+import { attachGridEvents, currentWeekIndex, jumpToWeek, renderGrid, renderList, setMode, weekIndexOf } from './grid.js';
+import { todayISO } from './util.js';
 import { renderCerts } from './certs.js';
 import { renderEquipment } from './equipment.js';
 import { renderData, renderUsers } from './users.js';
@@ -48,14 +49,31 @@ async function init() {
 
   await Promise.all([loadTechs(), loadSchedule()]);
   state.listWeek = currentWeekIndex();
+  state.dailyWeek = currentWeekIndex();
 
   // month jump
   const sel = document.getElementById('jump-month');
   const seen = new Set();
   sel.innerHTML = '<option value="">Jump to month…</option>' + meta.weeks.filter((w) => !seen.has(w.month) && seen.add(w.month))
     .map((w) => `<option value="${w.index}">${esc(w.month_label)}</option>`).join('');
-  sel.onchange = () => { if (sel.value !== '') { const i = Number(sel.value); state.listWeek = i; state.mode === 'list' ? renderList() : jumpToWeek(i); } sel.value = ''; };
-  document.getElementById('btn-today').onclick = () => { const i = currentWeekIndex(); state.listWeek = i; state.mode === 'list' ? renderList() : jumpToWeek(i); };
+  const goWeek = (i) => {
+    state.listWeek = i;
+    if (state.mode === 'list') renderList();
+    else if (state.mode === 'daily') { state.dailyWeek = i; state.dailyDay = null; renderGrid(); }
+    else jumpToWeek(i);
+  };
+  sel.onchange = () => { if (sel.value !== '') goWeek(Number(sel.value)); sel.value = ''; };
+  document.getElementById('btn-today').onclick = () => {
+    const i = currentWeekIndex();
+    if (state.mode === 'daily') {
+      state.dailyWeek = i;
+      const wk = meta.weeks[i];
+      if (state.dailyDay) state.dailyDay = wk.days.includes(todayISO()) ? todayISO() : wk.days[0];
+      renderGrid();
+      return;
+    }
+    goWeek(i);
+  };
   document.querySelectorAll('#view-mode button').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
   document.getElementById('btn-add').onclick = () => openAssignmentModal(null, {});
   document.getElementById('btn-print').onclick = openPrintPreview;

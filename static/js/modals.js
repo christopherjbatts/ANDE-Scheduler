@@ -1,7 +1,7 @@
 // Generic modal / toast helpers + the assignment add/edit/detail dialogs.
 import { api } from './api.js';
 import { canEdit, loadSchedule, state } from './state.js';
-import { clientStyle, esc, fmtDate, fmtRange, formToObject, h, options, techById } from './util.js';
+import { addDays, clientStyle, dow, esc, fmtDate, fmtRange, formToObject, h, options, parseISO, techById } from './util.js';
 
 const root = () => document.getElementById('modal-root');
 
@@ -77,6 +77,12 @@ export function openAssignmentModal(existing = null, defaults = {}) {
       <label class="field">Location / unit<input type="text" name="location" value="${esc(a.location)}" placeholder="Site, unit, shop"></label>
       <label class="field">Start date<input type="date" name="start_date" value="${esc(a.start_date)}" required></label>
       <label class="field">End date<input type="date" name="end_date" value="${esc(a.end_date)}" required></label>
+      <div class="field full"><span class="small muted">Assign for one day (same start and end date) or a range of days:</span>
+        <div class="row quick-range">
+          <button type="button" class="btn small" data-quick="day">Single day</button>
+          <button type="button" class="btn small" data-quick="weekdays">Mon–Fri of start week</button>
+          <button type="button" class="btn small" data-quick="week">Whole week (Mon–Sun)</button>
+        </div></div>
       <label class="field">Shift<select name="shift">${options(m.shifts, a.shift, { blank: '—' })}</select></label>
       <label class="field">Crew size<input type="number" name="crew_size" min="1" max="500" value="${a.crew_size ?? ''}"></label>
       <div class="field full">Method(s)<div class="row">${m.methods.map((x) => `<label class="check"><input type="checkbox" data-method value="${esc(x)}" ${selectedMethods.has(x) ? 'checked' : ''}>${esc(x)}</label>`).join('')}</div></div>
@@ -93,6 +99,17 @@ export function openAssignmentModal(existing = null, defaults = {}) {
       box.innerHTML = conflictHtml(list);
     } catch { box.innerHTML = ''; }
   };
+  const sundayOf = (iso) => addDays(iso, (7 - parseISO(iso).getDay()) % 7);
+  body.querySelectorAll('[data-quick]').forEach((b) => {
+    b.onclick = () => {
+      const s = body.start_date.value;
+      if (!s) { toast('Pick a start date first.', true); return; }
+      if (b.dataset.quick === 'day') body.end_date.value = s;
+      else if (b.dataset.quick === 'week') { const sun = sundayOf(s); body.start_date.value = addDays(sun, -6); body.end_date.value = sun; }
+      else { const sun = sundayOf(s); body.start_date.value = addDays(sun, -6); body.end_date.value = addDays(sun, -2); }
+      check();
+    };
+  });
   body.addEventListener('change', (e) => {
     if (e.target.name === 'start_date' && !body.end_date.value) body.end_date.value = e.target.value;
     if (['technician_id', 'start_date', 'end_date'].includes(e.target.name)) check();
@@ -112,7 +129,7 @@ export function openAssignmentModal(existing = null, defaults = {}) {
       else toast(existing ? 'Assignment updated.' : 'Assignment added.');
     },
   });
-  openModal({ title: existing ? 'Edit assignment' : 'New assignment', body, actions });
+  openModal({ title: existing ? 'Edit assignment' : (defaults.daily && a.start_date ? `New assignment – ${fmtDate(a.start_date)}` : 'New assignment'), body, actions });
   check();
 }
 
@@ -141,14 +158,81 @@ export function assignmentDetailHtml(a) {
     const other = c.a_id === a.id ? c.b_client : c.a_client; return `${esc(other)} (${esc(fmtRange(c.overlap_start, c.overlap_end))})`; }).join(', ')}</div>` : ''}`;
 }
 
-export function openAssignmentDetail(a) {
+export function openAssignmentDetail(a, ctx = {}) {
   const { bg, fg } = clientStyle(a.client);
   const actions = [{ label: 'Close' }];
+  const day = ctx.day && a.start_date <= ctx.day && ctx.day <= a.end_date ? ctx.day : null;
+  const multiDay = a.start_date !== a.end_date;
+  let html = assignmentDetailHtml(a);
   if (canEdit()) {
-    actions.unshift({ label: 'Delete', cls: 'danger', onClick: async ({ close }) => { if (await deleteAssignment(a)) close(); return false; } });
-    actions.push({ label: 'Edit', cls: 'primary', onClick: () => { setTimeout(() => openAssignmentModal(a), 0); } });
+    if (day && multiDay) {
+      html += `<div class="infobox" style="margin-top:10px">This task runs ${esc(fmtRange(a.start_date, a.end_date))}.
+        You can change or clear <b>${esc(fmtDate(day))}</b> only; the other days stay as they are.</div>`;
+      actions.push({ label: `Clear ${dow(day)} only`, cls: 'danger', onClick: async ({ close }) => {
+        if (!(await confirmDialog(`Clear ${a.client} for ${techById(a.technician_id)?.name || ''} on ${fmtDate(day)} only? The other days of this assignment stay unchanged.`, { okLabel: 'Clear day' }))) return false;
+        await api.post(`/api/assignments/${a.id}/day`, { day, action: 'clear' });
+        await loadSchedule();
+        toast(`Cleared ${fmtDate(day)}.`);
+        close();
+        return false;
+      } });
+      actions.push({ label: 'Delete all days', cls: 'danger', onClick: async ({ close }) => { if (await deleteAssignment(a)) close(); return false; } });
+      actions.push({ label: 'Edit all days', onClick: () => { setTimeout(() => openAssignmentModal(a), 0); } });
+      actions.push({ label: `Edit ${dow(day)} only`, cls: 'primary', onClick: () => { setTimeout(() => openDayEditModal(a, day), 0); } });
+    } else {
+      actions.unshift({ label: 'Delete', cls: 'danger', onClick: async ({ close }) => { if (await deleteAssignment(a)) close(); return false; } });
+      actions.push({ label: 'Edit', cls: 'primary', onClick: () => { setTimeout(() => openAssignmentModal(a), 0); } });
+    }
   }
-  const m = openModal({ title: `${a.client}`, body: assignmentDetailHtml(a), actions });
+  const m = openModal({ title: `${a.client}`, body: html, actions });
   m.body.closest('.modal').querySelector('header').style.cssText = `border-top: 6px solid ${bg}; border-radius: 10px 10px 0 0;`;
   void fg;
+}
+
+/** Edit ONE day of a multi-day assignment. The day is split out into its own assignment. */
+export function openDayEditModal(a, day) {
+  const m = state.meta;
+  const selectedMethods = new Set(String(a.method || '').split('/').filter(Boolean));
+  const techOpts = state.techs.map((t) => [t.id, `${t.name} (${t.job_class_display})`]);
+  const body = h(`<form class="form-grid" autocomplete="off">
+      <div class="infobox full">Changing <b>${esc(fmtDate(day))}</b> only. The rest of ${esc(a.client)} (${esc(fmtRange(a.start_date, a.end_date))}) stays unchanged.</div>
+      <label class="field full">Technician<select name="technician_id" required>${options(techOpts, a.technician_id)}</select></label>
+      <label class="field">Client<input type="text" name="client" list="client-list" value="${esc(a.client)}" required>
+        <datalist id="client-list">${m.clients.map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist></label>
+      <label class="field">Location / unit<input type="text" name="location" value="${esc(a.location)}"></label>
+      <label class="field">Shift<select name="shift">${options(m.shifts, a.shift, { blank: '—' })}</select></label>
+      <label class="field">Crew size<input type="number" name="crew_size" min="1" max="500" value="${a.crew_size ?? ''}"></label>
+      <div class="field full">Method(s)<div class="row">${m.methods.map((x) => `<label class="check"><input type="checkbox" data-method value="${esc(x)}" ${selectedMethods.has(x) ? 'checked' : ''}>${esc(x)}</label>`).join('')}</div></div>
+      <label class="field full">Notes<textarea name="notes">${esc(a.notes)}</textarea></label>
+      <div class="full" data-conflicts></div>
+    </form>`);
+  const box = body.querySelector('[data-conflicts]');
+  const check = async () => {
+    const f = formToObject(body);
+    if (!f.technician_id) { box.innerHTML = ''; return; }
+    try {
+      const list = await api.post('/api/conflicts/check', { technician_id: Number(f.technician_id), start_date: day, end_date: day,
+        exclude_id: Number(f.technician_id) === a.technician_id ? a.id : null });
+      box.innerHTML = conflictHtml(list);
+    } catch { box.innerHTML = ''; }
+  };
+  body.addEventListener('change', (e) => { if (e.target.name === 'technician_id') check(); });
+  openModal({
+    title: `Edit ${fmtDate(day)} only`, body,
+    actions: [{ label: 'Cancel' }, {
+      label: 'Save this day', cls: 'primary',
+      onClick: async () => {
+        if (!body.reportValidity()) return false;
+        const f = formToObject(body);
+        const assignment = { technician_id: Number(f.technician_id), client: f.client, location: f.location || '',
+          start_date: day, end_date: day, shift: f.shift || '', crew_size: f.crew_size ?? null,
+          method: [...body.querySelectorAll('[data-method]:checked')].map((x) => x.value).join('/'), notes: f.notes || '' };
+        const res = await api.post(`/api/assignments/${a.id}/day`, { day, action: 'replace', assignment });
+        await loadSchedule();
+        if (res.conflicts?.length) toast(`Saved – ⚠ ${techById(assignment.technician_id)?.name} is double-booked (${res.conflicts.length}).`, true, 5000);
+        else toast(`Updated ${fmtDate(day)} only.`);
+      },
+    }],
+  });
+  check();
 }

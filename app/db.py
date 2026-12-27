@@ -117,6 +117,13 @@ MIGRATIONS: list[str] = [
         detail TEXT NOT NULL DEFAULT ''
     );
     """,
+    # 2 - daily assignments. Assignments already store exact start/end dates, so a
+    # single-day task is simply start_date == end_date and nothing needs rewriting.
+    # This migration only adds a lookup index used by the daily view / day queries.
+    # Existing (weekly) assignments are left exactly as they are.
+    """
+    CREATE INDEX IF NOT EXISTS ix_assign_dates ON assignments(start_date, end_date);
+    """,
 ]
 
 

@@ -2,6 +2,7 @@
 import { canEdit, state } from './state.js';
 import { assignmentMatches, resetFilters, techVisible } from './filters.js';
 import { openAssignmentDetail, openAssignmentModal } from './modals.js';
+import { handleDailyClick, renderDaily } from './daily.js';
 import { clientStyle, daysBetween, dow, esc, fmtDate, fmtRange, shiftShort, techById, todayISO } from './util.js';
 
 const wrap = () => document.getElementById('grid-wrap');
@@ -43,6 +44,12 @@ function chip(a, week) {
 }
 
 export function renderGrid() {
+  if (state.mode === 'daily') {
+    renderDaily();
+    renderLegend();
+    renderConflictBanner();
+    return;
+  }
   const weeks = state.meta.weeks;
   const todayIdx = weekIndexOf(todayISO());
   const techs = state.techs.filter(techVisible);
@@ -111,6 +118,12 @@ export function renderConflictBanner() {
       setMode('grid');
       const t = techById(c.technician_id);
       if (t && !techVisible(t)) resetFilters();
+      if (state.mode === 'daily') {
+        state.dailyWeek = Math.min(Math.max(weekIndexOf(c.overlap_start), 0), state.meta.weeks.length - 1);
+        if (state.dailyDay) state.dailyDay = c.overlap_start;
+        renderGrid();
+        return;
+      }
       requestAnimationFrame(() => jumpToWeek(weekIndexOf(c.overlap_start), c.technician_id));
     };
   });
@@ -160,6 +173,7 @@ export function attachGridEvents() {
   w.addEventListener('scroll', () => { tip().hidden = true; }, { passive: true });
   w.addEventListener('click', (e) => {
     tip().hidden = true;
+    if (state.mode === 'daily') { handleDailyClick(e); return; }
     const c = e.target.closest('.chip');
     if (c) { const a = state.assignments.find((x) => x.id === Number(c.dataset.id)); if (a) openAssignmentDetail(a); return; }
     const td = e.target.closest('td.week');
@@ -174,9 +188,10 @@ export function attachGridEvents() {
 export function setMode(mode) {
   state.mode = mode;
   document.querySelectorAll('#view-mode button').forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
-  document.getElementById('grid-wrap').hidden = mode !== 'grid';
+  document.getElementById('grid-wrap').hidden = mode === 'list';
   document.getElementById('list-view').hidden = mode !== 'list';
   if (mode === 'list') renderList();
+  else if (state.meta) renderGrid();
 }
 
 export function renderList() {
