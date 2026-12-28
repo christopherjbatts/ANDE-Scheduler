@@ -54,7 +54,7 @@ def load_technicians(conn, include_inactive=False) -> list[dict]:
         t["certifications"] = certs.get(t["id"], [])
         t["cert_types"] = sorted({c["cert_type"] for c in t["certifications"]})
         t["equipment"] = equip.get(t["id"], [])
-        t["job_class_display"] = t["job_class"] + (f" / {t['secondary_job_class']}" if t["secondary_job_class"] else "")
+        t["job_class_display"] = " / ".join(x for x in (t["job_class"], t["secondary_job_class"]) if x)
         t["dual_class"] = bool(t["secondary_job_class"])
     return techs
 

@@ -52,6 +52,13 @@ export function techSubtitle(t) {
   return parts.filter(Boolean).join(' · ');
 }
 
+/** Technician label for pickers: "Name (job class)", or just "Name" when no job class is on file
+ *  (so a blank job class never shows as empty parentheses). */
+export function techLabel(t) {
+  const jc = String(t?.job_class_display ?? '').trim();
+  return jc ? `${t.name} (${jc})` : String(t?.name ?? '');
+}
+
 export function techById(id) { return state.techs.find((t) => t.id === Number(id)); }
 
 export function options(list, selected, { blank } = {}) {

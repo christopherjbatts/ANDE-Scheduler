@@ -23,7 +23,7 @@ export function renderCerts() {
     const c = counts(t);
     return `<button data-tech="${t.id}" class="${t.id === selected ? 'active' : ''}"><span class="nm">${esc(t.name)}</span>
       ${c.expired ? `<span class="badge expired">${c.expired}</span>` : ''}${c.expiring ? `<span class="badge expiring">${c.expiring}</span>` : ''}
-      <span class="muted small">${esc(t.job_class_display)}</span></button>`;
+      ${t.job_class_display ? `<span class="muted small">${esc(t.job_class_display)}</span>` : ''}</button>`;
   }).join('');
   el.innerHTML = `<div class="split">
       <div class="card"><div class="row"><h3 style="margin:0">Technicians</h3><span class="spacer"></span>

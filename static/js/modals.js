@@ -1,7 +1,7 @@
 // Generic modal / toast helpers + the assignment add/edit/detail dialogs.
 import { api } from './api.js';
 import { canEdit, loadSchedule, state } from './state.js';
-import { addDays, clientStyle, dow, esc, fmtDate, fmtRange, formToObject, h, options, parseISO, techById } from './util.js';
+import { addDays, clientStyle, dow, esc, fmtDate, fmtRange, formToObject, h, options, parseISO, techById, techLabel } from './util.js';
 
 const root = () => document.getElementById('modal-root');
 
@@ -69,7 +69,7 @@ export function openAssignmentModal(existing = null, defaults = {}) {
     end_date: defaults.end_date || '', shift: 'Days', crew_size: null, method: '', notes: '' };
   const m = state.meta;
   const selectedMethods = new Set(String(a.method || '').split('/').filter(Boolean));
-  const techOpts = state.techs.map((t) => [t.id, `${t.name} (${t.job_class_display})`]);
+  const techOpts = state.techs.map((t) => [t.id, techLabel(t)]);
   const body = h(`<form class="form-grid" autocomplete="off">
       <label class="field full">Technician<select name="technician_id" required>${options(techOpts, a.technician_id, { blank: 'Select technician…' })}</select></label>
       <label class="field">Client<input type="text" name="client" list="client-list" value="${esc(a.client)}" required placeholder="e.g. Shell">
@@ -145,7 +145,7 @@ export function assignmentDetailHtml(a) {
   const t = techById(a.technician_id);
   const conflicts = state.conflicts.filter((c) => c.a_id === a.id || c.b_id === a.id);
   return `<dl class="detail">
-    <dt>Technician</dt><dd>${esc(t?.name || a.technician_name)} <span class="muted">(${esc(t?.job_class_display || '')})</span></dd>
+    <dt>Technician</dt><dd>${esc(t?.name || a.technician_name)}${String(t?.job_class_display || '').trim() ? ` <span class="muted">(${esc(t.job_class_display)})</span>` : ''}</dd>
     <dt>Client</dt><dd>${esc(a.client)}</dd>
     <dt>Location</dt><dd>${esc(a.location || '—')}</dd>
     <dt>Dates</dt><dd>${esc(fmtDate(a.start_date))} → ${esc(fmtDate(a.end_date))}</dd>
@@ -193,7 +193,7 @@ export function openAssignmentDetail(a, ctx = {}) {
 export function openDayEditModal(a, day) {
   const m = state.meta;
   const selectedMethods = new Set(String(a.method || '').split('/').filter(Boolean));
-  const techOpts = state.techs.map((t) => [t.id, `${t.name} (${t.job_class_display})`]);
+  const techOpts = state.techs.map((t) => [t.id, techLabel(t)]);
   const body = h(`<form class="form-grid" autocomplete="off">
       <div class="infobox full">Changing <b>${esc(fmtDate(day))}</b> only. The rest of ${esc(a.client)} (${esc(fmtRange(a.start_date, a.end_date))}) stays unchanged.</div>
       <label class="field full">Technician<select name="technician_id" required>${options(techOpts, a.technician_id)}</select></label>

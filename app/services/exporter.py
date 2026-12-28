@@ -95,7 +95,7 @@ def schedule_xlsx(conn) -> bytes:
         r = 5 + i
         row_of[t["id"]] = r
         ws.cell(row=r, column=1, value=t["name"]).font = Font(bold=True)
-        jc = t["job_class"] + (f" / {t['secondary_job_class']}" if t["secondary_job_class"] else "")
+        jc = " / ".join(x for x in (t["job_class"], t["secondary_job_class"]) if x)
         ws.cell(row=r, column=2, value=jc)
     for a in assigns:
         r = row_of.get(a["technician_id"])
@@ -127,7 +127,7 @@ def schedule_xlsx(conn) -> bytes:
                 "expiration_date", "training_status", "notes"])
     for r in conn.execute("""SELECT t.name, t.job_class, t.secondary_job_class, c.* FROM certifications c
                              JOIN technicians t ON t.id=c.technician_id ORDER BY t.sort_order, c.cert_type"""):
-        jc = r["job_class"] + (f"/{r['secondary_job_class']}" if r["secondary_job_class"] else "")
+        jc = "/".join(x for x in (r["job_class"], r["secondary_job_class"]) if x)
         ws3.append([r["name"], jc, r["cert_type"], r["level"], r["cert_number"], r["issuer"], r["issue_date"],
                     r["expiration_date"], r["training_status"], r["notes"]])
     ws4 = wb.create_sheet("Equipment")
