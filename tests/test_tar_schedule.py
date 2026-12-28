@@ -95,7 +95,7 @@ def test_existing_database_gets_tar_schedule_once_and_renames_kia(settings):
     from tests.conftest import make_client
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 8
+    assert after["version"] == 9
     assert "Kia Greenwood" not in after["techs"]
     assert after["techs"]["Kai Greenwood"]["id"] == kia_id
     assert [a for a in after["assignments"] if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")] == before["assignments"]
@@ -127,7 +127,7 @@ def test_existing_database_already_at_version_3_with_kia(settings):
     from tests.conftest import make_client
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 8
+    assert after["version"] == 9
     assert "Kai Greenwood" in after["techs"] and "Kia Greenwood" not in after["techs"]
     assert len(db_tar_rows(path)[0]) == 9
     assert [a for a in after["assignments"] if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")] == before["assignments"]

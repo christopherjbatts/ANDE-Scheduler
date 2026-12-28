@@ -109,7 +109,7 @@ def test_roster_seeded(admin):
     assert sum(1 for t in techs if t["name"] == "Raafat Ghattas") == 1
     assert by["Giang Nguyen"]["job_class"] == "407" and {"ACCP", "CWI"} <= set(by["Giang Nguyen"]["cert_types"])
     assert {"QUPA", "QUTE", "ISQ"} <= set(by["Justin Cosio"]["cert_types"])
-    assert by["Eric Scanlin"]["offshore"] and by["Eric Scanlin"]["ropes"]
+    assert not by["Eric Scanlin"]["offshore"] and not by["Eric Scanlin"]["ropes"]
     assert by["Flavio Silva"]["methods"] == ["UTSW", "AUTC", "PAUT", "TOFD", "TFM", "FractureM"]
     assert by["Nabil Ward"]["methods"] == ["UTSW", "AUTC"]
     assert by["Eric Hallberg"]["methods"] == ["UTSW", "AUTC", "PAUT", "GUL"]

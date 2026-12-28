@@ -112,12 +112,12 @@ def test_fresh_install_has_corrected_lists(admin):
     by = {t["name"]: t for t in admin.get("/api/technicians").json()}
     for name, methods in EXPECTED.items():
         assert by[name]["methods"] == methods
-        extra = (["Ropes/SPRAT", "Offshore/BOSIET"] if name in ("Eric Scanlin", "Randy Tankersly", "Yong Ton") else
+        extra = ([] if name in ("Eric Scanlin", "Randy Tankersly", "Yong Ton") else
                  ["QUPA"] if name == "Raafat Ghattas" else ["QUPA", "QUTE", "ISQ"] if name == "Justin Cosio" else
                  ["QUPA"] if name == "Amine Brittain" else ["ACCP", "CWI"] if name == "Giang Nguyen" else [])
         assert sorted(by[name]["cert_types"]) == sorted(methods + extra)
         if name in ("Eric Scanlin", "Randy Tankersly", "Yong Ton"):
-            assert by[name]["offshore"] and by[name]["ropes"]
+            assert not by[name]["offshore"] and not by[name]["ropes"]
     meta = admin.get("/api/meta").json()
     for code in ("AUTC", "HT-PAUT", "TFM", "FractureM", "Mskip"):
         assert code in meta["methods"] and code in meta["cert_types"]
@@ -131,21 +131,21 @@ def test_migration_updates_existing_deployed_db(settings):
     app = create_app(settings)
     after = snapshot(path)
 
-    assert after["version"] == 8
+    assert after["version"] == 9
     for name, methods in EXPECTED.items():
         assert json.loads(after["techs"][name]["methods"]) == methods
     # certification rows now match the corrected lists (+ untouched manual/workbook rows)
     assert cert_types(after, "Flavio Silva") == sorted(EXPECTED["Flavio Silva"])
     assert cert_types(after, "Marko Alekszity") == sorted(EXPECTED["Marko Alekszity"] + ["CWI"])
     assert cert_types(after, "Rodrigo Silva") == sorted(EXPECTED["Rodrigo Silva"] + ["TWIC"])
-    assert cert_types(after, "Eric Scanlin") == sorted(EXPECTED["Eric Scanlin"] + ["Ropes/SPRAT", "Offshore/BOSIET"])
+    assert cert_types(after, "Eric Scanlin") == sorted(EXPECTED["Eric Scanlin"])
     assert cert_types(after, "Michael Walker") == sorted(EXPECTED["Michael Walker"])
     eric = after["techs"]["Eric Scanlin"]
-    assert eric["offshore"] == 1 and eric["ropes"] == 1
+    assert eric["offshore"] == 0 and eric["ropes"] == 0
     assert cert_types(after, "Nabil Ward") == sorted(EXPECTED["Nabil Ward"])
     for nm in ("Randy Tankersly", "Yong Ton"):
-        assert cert_types(after, nm) == sorted(EXPECTED[nm] + ["Ropes/SPRAT", "Offshore/BOSIET"])
-        assert after["techs"][nm]["offshore"] == 1 and after["techs"][nm]["ropes"] == 1
+        assert cert_types(after, nm) == sorted(EXPECTED[nm])
+        assert after["techs"][nm]["offshore"] == 0 and after["techs"][nm]["ropes"] == 0
     # details entered on a kept seeded row survive
     flavio = before["techs"]["Flavio Silva"]["id"]
     paut = next(c for c in after["certs"] if c["technician_id"] == flavio and c["cert_type"] == "PAUT")
@@ -178,13 +178,13 @@ def test_migration_runs_once_and_keeps_later_edits(settings):
     create_app(settings)  # restart: migration 3 must not run again
     snap = snapshot(path)
     assert json.loads(snap["techs"]["Rodrigo Silva"]["methods"]) == ["PAUT"]
-    assert snap["version"] == 8
+    assert snap["version"] == 9
 
 
 def test_migration_from_version_0_and_1(tmp_path):
     # brand-new file: SQL migrations + data migration
     conn = db.connect(tmp_path / "new.db")
-    assert db.migrate(conn) == 8
+    assert db.migrate(conn) == 9
     conn.commit()
-    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 8
+    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 9
     conn.close()

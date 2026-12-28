@@ -318,6 +318,28 @@ def bp_rotation_migration(conn: sqlite3.Connection) -> None:
     apply_bp_rotation(conn)
 
 
+def remove_off_ropes_migration(conn: sqlite3.Connection) -> None:
+    """Migration 9: remove OFF and ROPES from Eric Scanlin, Yong Ton and Randy Tankersly.
+
+    Chris asked (Dec 28, 2026) to remove OFF and ROPES from the three technicians who have them.
+    * Clears the offshore and ropes flags, which show as OFF and ROPES under the name.
+    * Removes their Offshore/BOSIET and Ropes/SPRAT certification rows.
+    * Method lists, other certifications, assignments, other technicians, users and passwords
+      are not changed. Runs once, so a later manual change is kept.
+    """
+    names = ("Eric Scanlin", "Yong Ton", "Randy Tankersly")
+    for name in names:
+        row = conn.execute("SELECT id, offshore, ropes FROM technicians WHERE name = ? COLLATE NOCASE", (name,)).fetchone()
+        if row is None:
+            continue
+        conn.execute("UPDATE technicians SET offshore=0, ropes=0, updated_at=? WHERE id=?", (now_iso(), row["id"]))
+        n = conn.execute(
+            "DELETE FROM certifications WHERE technician_id=? AND cert_type IN ('Offshore/BOSIET', 'Ropes/SPRAT')",
+            (row["id"],),
+        ).rowcount
+        log.info("Migration 9: removed OFF and ROPES from %s (%d certification row(s))", name, n)
+
+
 DATA_MIGRATIONS = [
     apply_cert_corrections,
     apply_tar_migration,
@@ -325,6 +347,7 @@ DATA_MIGRATIONS = [
     remove_open_positions_migration,
     beaumont_tar_migration,
     bp_rotation_migration,
+    remove_off_ropes_migration,
 ]
 
 
