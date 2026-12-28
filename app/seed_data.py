@@ -8,9 +8,9 @@ fabricated - real schedule data comes from scripts/import_workbook.py
 
 ROSTER = [
     # name, job_class, secondary_job_class, methods, third-party certs, offshore, ropes, notes
-    dict(name="Flavio Silva",    job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT", "AUT"], certs=[], offshore=False, ropes=False),
-    dict(name="Marko Alekszity", job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT", "AUT"], certs=[], offshore=False, ropes=False),
-    dict(name="Rodrigo Silva",   job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT", "AUT"], certs=[], offshore=False, ropes=False),
+    dict(name="Flavio Silva",    job_class="435", secondary_job_class="", methods=["UTSW", "AUTC", "PAUT", "TOFD", "TFM", "FractureM"], certs=[], offshore=False, ropes=False),
+    dict(name="Marko Alekszity", job_class="435", secondary_job_class="", methods=["UTSW", "AUTC", "PAUT", "HT-PAUT", "TOFD", "TFM"], certs=[], offshore=False, ropes=False),
+    dict(name="Rodrigo Silva",   job_class="435", secondary_job_class="", methods=["UTSW", "AUTC", "PAUT", "TOFD"], certs=[], offshore=False, ropes=False),
     dict(name="Eric Scanlin",    job_class="435", secondary_job_class="", methods=["PAUT"], certs=["Ropes/SPRAT", "Offshore/BOSIET"], offshore=True, ropes=True),
     dict(name="Michael Walker",  job_class="435", secondary_job_class="", methods=["PAUT", "TOFD", "UT"], certs=[], offshore=False, ropes=False),
     dict(name="Nabil Ward",      job_class="435", secondary_job_class="", methods=["AUT", "UTSW"], certs=[], offshore=False, ropes=False),

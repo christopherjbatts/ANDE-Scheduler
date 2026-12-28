@@ -158,6 +158,10 @@ function openTechModal(t) {
       label: 'Save', cls: 'primary', onClick: async () => {
         if (!body.reportValidity()) return false;
         const f = formToObject(body);
+        // Keep the saved order of methods (shown under the name on the schedule); newly checked ones go at the end.
+        const checked = [].concat(f.methods || []);
+        const prev = (v.methods || []).filter((x) => checked.includes(x));
+        f.methods = [...prev, ...checked.filter((x) => !prev.includes(x))];
         const payload = { ...v, ...f, equipment_comm_sent: !!v.equipment_comm_sent, equipment_list_confirmed: !!v.equipment_list_confirmed,
           ande_notes: v.ande_notes || '', active: true };
         for (const k of ['id', 'certifications', 'cert_types', 'equipment', 'job_class_display', 'dual_class', 'created_at', 'updated_at']) delete payload[k];

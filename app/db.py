@@ -126,6 +126,17 @@ MIGRATIONS: list[str] = [
     """,
 ]
 
+# 3 - certification lists corrected by Chris (Dec 27, 2026) for three technicians.
+# Data-only and targeted by name: sets technicians.methods (shown under the name on the
+# schedule) and makes the seeded certification rows match. See apply_cert_corrections().
+CERT_CORRECTIONS: dict[str, list[str]] = {
+    "Flavio Silva": ["UTSW", "AUTC", "PAUT", "TOFD", "TFM", "FractureM"],
+    "Marko Alekszity": ["UTSW", "AUTC", "PAUT", "HT-PAUT", "TOFD", "TFM"],
+    "Rodrigo Silva": ["UTSW", "AUTC", "PAUT", "TOFD"],
+}
+# Old roster methods that were seeded as certification rows for these technicians.
+_OLD_SEEDED_METHODS = ["PAUT", "TOFD", "UT", "AUT"]
+
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -158,10 +169,65 @@ def migrate(conn: sqlite3.Connection) -> int:
     current = row["version"] if row else 0
     if not row:
         conn.execute("INSERT INTO schema_version (version) VALUES (0)")
-    for i, script in enumerate(MIGRATIONS[current:], start=current + 1):
+    target = len(MIGRATIONS) + len(DATA_MIGRATIONS)
+    for i in range(current + 1, target + 1):
         log.info("Applying migration %s", i)
-        conn.executescript("BEGIN;" + script + f"; UPDATE schema_version SET version = {i}; COMMIT;")
-    return len(MIGRATIONS)
+        if i <= len(MIGRATIONS):
+            script = MIGRATIONS[i - 1]
+            conn.executescript("BEGIN;" + script + "; UPDATE schema_version SET version = %d; COMMIT;" % i)
+        else:
+            conn.execute("BEGIN")
+            try:
+                DATA_MIGRATIONS[i - len(MIGRATIONS) - 1](conn)
+                conn.execute("UPDATE schema_version SET version = ?", (i,))
+                conn.execute("COMMIT")
+            except Exception:
+                conn.execute("ROLLBACK")
+                raise
+    return target
+
+
+def apply_cert_corrections(conn: sqlite3.Connection) -> None:
+    """Migration 3: update the three technicians' method lists and their certification rows.
+
+    * technicians.methods is replaced with the corrected list (order preserved).
+    * Certification rows that were seeded from the old roster methods (source 'seed',
+      type UT/AUT/...) and are no longer in the corrected list are removed. Seeded rows
+      that stay keep any cert number / dates entered since.
+    * Corrected types that have no certification row yet are added as seeded rows.
+    * Certification rows added manually or imported (source != 'seed') are never touched.
+    * No other technician, assignment, user or password is affected.
+    """
+    ts = now_iso()
+    for name, methods in CERT_CORRECTIONS.items():
+        row = conn.execute("SELECT id, methods FROM technicians WHERE name = ? COLLATE NOCASE", (name,)).fetchone()
+        if not row:
+            continue
+        tid = row["id"]
+        conn.execute("UPDATE technicians SET methods = ?, updated_at = ? WHERE id = ?", (json.dumps(methods), ts, tid))
+        old = {m.upper() for m in _OLD_SEEDED_METHODS}
+        wanted = {m.upper() for m in methods}
+        for c in conn.execute("SELECT id, cert_type FROM certifications WHERE technician_id = ? AND source = 'seed'",
+                              (tid,)).fetchall():
+            ct = (c["cert_type"] or "").strip().upper()
+            if ct in old and ct not in wanted:
+                conn.execute("DELETE FROM certifications WHERE id = ?", (c["id"],))
+        existing = {(r[0] or "").strip().upper()
+                    for r in conn.execute("SELECT cert_type FROM certifications WHERE technician_id = ?", (tid,))}
+        for m in methods:
+            if m.upper() not in existing:
+                conn.execute(
+                    """INSERT INTO certifications (technician_id, cert_type, training_status, notes, source,
+                           created_at, updated_at) VALUES (?,?,?,?,?,?,?)""",
+                    (tid, m, "On File - Verify Dates",
+                     "Seeded from roster - add cert number, issue and expiration dates.", "seed", ts, ts),
+                )
+                existing.add(m.upper())
+        log.info("Migration 3: updated certifications for %s", name)
+
+
+# Python data migrations run after the SQL migrations, numbered consecutively.
+DATA_MIGRATIONS = [apply_cert_corrections]
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:

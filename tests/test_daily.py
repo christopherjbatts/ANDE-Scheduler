@@ -174,9 +174,9 @@ def test_migration_from_previous_schema_preserves_weekly_assignments(tmp_path):
     _legacy_db(path)
     conn = db.connect(path)
     before = [tuple(r) for r in conn.execute("SELECT * FROM assignments ORDER BY id")]
-    assert db.migrate(conn) == len(db.MIGRATIONS) >= 2
+    assert db.migrate(conn) == len(db.MIGRATIONS) + len(db.DATA_MIGRATIONS) >= 3
     conn.commit()
-    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == len(db.MIGRATIONS)
+    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == len(db.MIGRATIONS) + len(db.DATA_MIGRATIONS)
     after = [tuple(r) for r in conn.execute("SELECT * FROM assignments ORDER BY id")]
     assert after == before
     idx = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
@@ -208,5 +208,5 @@ def test_app_start_migrates_legacy_db_and_weekly_stays_editable(settings):
     assert got == [("2026-01-05", "2026-01-09", "Shell"), ("2026-01-12", "2026-01-13", "BASF"),
                    ("2026-01-14", "2026-01-14", "PIC"), ("2026-01-15", "2026-01-16", "BASF")]
     raw = sqlite3.connect(settings.db_path)
-    assert raw.execute("SELECT version FROM schema_version").fetchone()[0] == len(db.MIGRATIONS)
+    assert raw.execute("SELECT version FROM schema_version").fetchone()[0] == len(db.MIGRATIONS) + len(db.DATA_MIGRATIONS)
     raw.close()
