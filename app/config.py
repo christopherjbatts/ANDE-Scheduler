@@ -27,7 +27,7 @@ STATIC_DIR = BASE_DIR / "static"
 # Schedule date range: Monday 5 Jan 2026 -> Sunday 24 Jan 2027 (55 week blocks)
 # ---------------------------------------------------------------------------
 SCHEDULE_START = date(2026, 1, 5)   # must be a Monday
-SCHEDULE_WEEKS = 55                 # last block = Mon 18 Jan 2027 - Sun 24 Jan 2027
+SCHEDULE_WEEKS = 104                # last block = Mon 27 Dec 2027 - Sun 2 Jan 2028 (covers all of 2027)
 
 # ---------------------------------------------------------------------------
 # Client colour palette. `aliases` are upper-case keywords used by the workbook

@@ -1,21 +1,21 @@
-"""Christopher Ennis and Kia Greenwood: added on fresh installs and to existing databases, once."""
+"""Christopher Ennis and Kai Greenwood: added on fresh installs and to existing databases, once."""
 import json
 
 from app import db
 from tests.test_cert_corrections import deployed_version_db, snapshot
 
-NEW = {"Christopher Ennis": ["UTSW", "AUTC", "PAUT"], "Kia Greenwood": ["AUTC Asst."]}
+NEW = {"Christopher Ennis": ["UTSW", "AUTC", "PAUT"], "Kai Greenwood": ["AUTC Asst."]}
 
 
 def test_fresh_install_includes_new_technicians_at_end(admin):
     techs = admin.get("/api/technicians").json()
-    assert {"Christopher Ennis", "Kia Greenwood"} <= {t["name"] for t in techs}
+    assert {"Christopher Ennis", "Kai Greenwood"} <= {t["name"] for t in techs}
     by = {t["name"]: t for t in techs}
     for name, methods in NEW.items():
         assert by[name]["methods"] == methods
         assert by[name]["cert_types"] == sorted(methods)
         assert by[name]["job_class"] == "" and by[name]["job_class_display"] == ""
-    assert len(techs) == 16
+    assert len(techs) == 24  # 16 roster + 5 TAR people + 3 OPEN positions
     meta = admin.get("/api/meta").json()
     assert "AUTC Asst." in meta["methods"] and "AUTC Asst." in meta["cert_types"]
 
@@ -28,7 +28,7 @@ def test_existing_deployed_db_gets_new_technicians_once(settings):
     create_app(settings)
     after = snapshot(path)
     names = sorted(after["techs"], key=lambda n: after["techs"][n]["sort_order"])
-    assert names[-2:] == ["Christopher Ennis", "Kia Greenwood"]
+    assert "Christopher Ennis" in names and "Kai Greenwood" in names and "Kia Greenwood" not in names
     for name, methods in NEW.items():
         t = after["techs"][name]
         assert json.loads(t["methods"]) == methods and t["job_class"] == "" and t["active"] == 1
@@ -36,7 +36,7 @@ def test_existing_deployed_db_gets_new_technicians_once(settings):
     # existing technicians keep their ids; assignments and users untouched
     for name, t in before["techs"].items():
         assert after["techs"][name]["id"] == t["id"]
-    assert after["assignments"] == before["assignments"]
+    assert [a for a in after["assignments"] if a["source"] != "tar-q1-2027"] == before["assignments"]
     chief_before = next(u for u in before["users"] if u["username"] == "chief")
     assert next(u for u in after["users"] if u["username"] == "chief") == chief_before
 
@@ -62,5 +62,7 @@ def test_new_technician_already_present_is_not_duplicated(settings):
     from app.main import create_app
     create_app(settings)
     snap = snapshot(path)
-    assert sum(1 for n in snap["techs"] if n.lower() == "kia greenwood") == 1
+    # the earlier "Kia Greenwood" spelling is kept as one person and renamed to Kai
+    assert sum(1 for n in snap["techs"] if n.lower() in ("kia greenwood", "kai greenwood")) == 1
+    assert "Kai Greenwood" in snap["techs"]
     assert "Christopher Ennis" in snap["techs"]

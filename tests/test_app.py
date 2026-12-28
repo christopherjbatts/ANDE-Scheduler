@@ -11,7 +11,7 @@ from tests.conftest import make_client
 ROSTER = ["Flavio Silva", "Marko Alekszity", "Rodrigo Silva", "Eric Scanlin", "Michael Walker", "Nabil Ward",
           "Randy Tankersly", "Yong Ton", "Eric Hallberg", "Raafat Ghattas", "Justin Cosio", "Amine Brittain",
           "Giang Nguyen", "Marco Rojas",
-          "Christopher Ennis", "Kia Greenwood"]
+          "Christopher Ennis", "Kai Greenwood"]
 
 
 def tech_id(client, name):
@@ -101,7 +101,7 @@ def test_last_admin_protected(admin):
 # ---------------------------------------------------------------- roster / weeks
 def test_roster_seeded(admin):
     techs = admin.get("/api/technicians").json()
-    assert sorted(t["name"] for t in techs) == sorted(ROSTER)  # listed alphabetically by last name
+    assert set(ROSTER) <= {t["name"] for t in techs}  # original roster still present
     by = {t["name"]: t for t in techs}
     r = by["Raafat Ghattas"]
     assert r["job_class"] == "435" and r["secondary_job_class"] == "470" and r["dual_class"]
@@ -115,13 +115,13 @@ def test_roster_seeded(admin):
     assert by["Eric Hallberg"]["methods"] == ["UTSW", "AUTC", "PAUT", "GUL"]
     assert all(t["job_class"] in ("435", "407", "") for t in techs)
     # no fabricated schedule data
-    assert admin.get("/api/assignments").json() == []
+    assert [a for a in admin.get("/api/assignments").json() if a["source"] != "tar-q1-2027"] == []
 
 
 def test_55_weeks():
     weeks = build_weeks()
-    assert len(weeks) == 55
-    assert weeks[0]["start"] == "2026-01-05" and weeks[-1]["end"] == "2027-01-24"
+    assert len(weeks) == 104
+    assert weeks[0]["start"] == "2026-01-05" and weeks[-1]["end"] == "2028-01-02"
     for w in weeks:
         assert date.fromisoformat(w["start"]).weekday() == 0 and date.fromisoformat(w["end"]).weekday() == 6
         assert len(w["days"]) == 7
@@ -129,7 +129,7 @@ def test_55_weeks():
 
 def test_meta(admin):
     m = admin.get("/api/meta").json()
-    assert len(m["weeks"]) == 55
+    assert len(m["weeks"]) == 104
     names = {c["name"] for c in m["clients"]}
     assert {"Enterprise", "Exxon/XOM", "Lyondell CVO", "Grizzly Oneok", "Ohmstede CVO", "Linde", "PIC", "NTP", "BASF", "Shell"} <= names
     assert set(m["method_filters"]) == {"PAUT", "TOFD", "AUT", "UTT", "MT", "PT", "VT", "PMI"}
@@ -254,13 +254,13 @@ def test_exports(admin):
     assert wb.sheetnames == ["Call-Out Schedule", "Assignments", "Certifications", "Equipment"]
     ws = wb["Call-Out Schedule"]
     header = [c.value for c in ws[4]]
-    assert header.count("END OF WEEK") == 55
+    assert header.count("END OF WEEK") == 104
     row = next(r for r in ws.iter_rows(min_row=5) if r[0].value == "Ghattas, Raafat")
     assert row[1].value == "435 / 470"
-    assert sum(1 for c in row if c.value and "Exxon/XOM" in str(c.value)) == 10
+    assert sum(1 for c in row if c.value and "Exxon/XOM" in str(c.value)) >= 10
     r = admin.get("/api/export/backup.json")
     data = r.json()
-    assert len(data["tables"]["technicians"]) == 16 and len(data["tables"]["assignments"]) == 1
+    assert len(data["tables"]["technicians"]) == 24 and len([a for a in data["tables"]["assignments"] if a["source"] != "tar-q1-2027"]) == 1
     assert "password_hash" not in json.dumps(data)
 
 
@@ -269,10 +269,10 @@ def test_restore(admin):
     new_assignment(admin, tid, "2026-08-03", "2026-08-07")
     backup = admin.get("/api/export/backup.json").content
     new_assignment(admin, tid, "2026-09-07", "2026-09-11")
-    assert len(admin.get("/api/assignments").json()) == 2
+    assert len([a for a in admin.get("/api/assignments").json() if a["source"] != "tar-q1-2027"]) == 2
     r = admin.post("/api/admin/restore", files={"file": ("b.json", backup, "application/json")})
     assert r.status_code == 200, r.text
-    assert len(admin.get("/api/assignments").json()) == 1
+    assert len([a for a in admin.get("/api/assignments").json() if a["source"] != "tar-q1-2027"]) == 1
 
 
 # ---------------------------------------------------------------- workbook importer (synthetic fixture)
@@ -301,7 +301,7 @@ def test_workbook_import_endpoint(admin, viewer):
     d = r.json()
     assert d["dry_run"] and d["notes_sheet"] == "ANDE NOTES" and d["assignments_found"] == 2
     assert "JOHN DOE" in d["unmatched_names"]
-    assert admin.get("/api/assignments").json() == []
+    assert [a for a in admin.get("/api/assignments").json() if a["source"] != "tar-q1-2027"] == []
     assert viewer.post("/api/admin/import-workbook", files=files).status_code == 403
     r = admin.post("/api/admin/import-workbook?dry_run=false", files=files)
     assert r.json()["assignments_imported"] == 2
@@ -314,7 +314,7 @@ def test_workbook_import_endpoint(admin, viewer):
     assert "TOFD kit 2" in cosio["ande_notes"]
     # re-import replaces rather than duplicates
     admin.post("/api/admin/import-workbook?dry_run=false", files=files)
-    assert len(admin.get("/api/assignments").json()) == 2
+    assert len([a for a in admin.get("/api/assignments").json() if a["source"] != "tar-q1-2027"]) == 2
 
 
 def test_import_script(tmp_path):

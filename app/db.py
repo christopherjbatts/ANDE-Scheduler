@@ -148,7 +148,7 @@ CERT_CORRECTIONS: dict[str, list[str]] = {
 # Technicians added to an existing roster (Dec 27, 2026). Job class was not provided, so it is left blank.
 NEW_TECHNICIANS: list[dict] = [
     dict(name="Christopher Ennis", methods=["UTSW", "AUTC", "PAUT"]),
-    dict(name="Kia Greenwood", methods=["AUTC Asst."]),
+    dict(name="Kai Greenwood", methods=["AUTC Asst."]),
 ]
 # Old roster methods that were seeded as certification rows for these technicians.
 _OLD_SEEDED_METHODS = ["PAUT", "TOFD", "UT", "AUT", "GUL"]
@@ -253,7 +253,8 @@ def add_new_technicians(conn: sqlite3.Connection) -> None:
         return
     ts = now_iso()
     for t in NEW_TECHNICIANS:
-        if conn.execute("SELECT 1 FROM technicians WHERE name = ? COLLATE NOCASE", (t["name"],)).fetchone():
+        names = [t["name"]] + (["Kia Greenwood"] if t["name"] == "Kai Greenwood" else [])
+        if any(conn.execute("SELECT 1 FROM technicians WHERE name = ? COLLATE NOCASE", (n,)).fetchone() for n in names):
             continue
         order = conn.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM technicians").fetchone()[0]
         cur = conn.execute(
@@ -272,7 +273,16 @@ def add_new_technicians(conn: sqlite3.Connection) -> None:
 
 
 # Python data migrations run after the SQL migrations, numbered consecutively.
-DATA_MIGRATIONS = [apply_cert_corrections]
+def apply_tar_migration(conn: sqlite3.Connection) -> None:
+    """Migration 4: Q1 2027 TAR season roster and assignments (see app/tar_schedule.py).
+
+    Does nothing on an empty database; init_db applies the TAR schedule after the roster is seeded.
+    """
+    from .tar_schedule import apply_tar_schedule
+    apply_tar_schedule(conn)
+
+
+DATA_MIGRATIONS = [apply_cert_corrections, apply_tar_migration]
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:
@@ -368,6 +378,8 @@ def init_db(settings) -> None:
         conn.execute("PRAGMA journal_mode = WAL")
         migrate(conn)
         seed_roster(conn)
+        from .tar_schedule import apply_tar_schedule
+        apply_tar_schedule(conn)  # idempotent; covers fresh installs where migration 4 saw an empty DB
         seed_users(conn, settings)
         conn.commit()
     finally:

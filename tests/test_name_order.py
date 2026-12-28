@@ -7,10 +7,11 @@ from openpyxl import load_workbook
 from app.services.names import display_name, name_sort_key, same_person_key
 
 EXPECTED = [
-    "Alekszity, Marko", "Brittain, Amine", "Cosio, Justin", "Ennis, Christopher",
-    "Ghattas, Raafat", "Greenwood, Kia", "Hallberg, Eric", "Nguyen, Giang",
-    "Rojas, Marco", "Scanlin, Eric", "Silva, Flavio", "Silva, Rodrigo",
-    "Tankersly, Randy", "Ton, Yong", "Walker, Michael", "Ward, Nabil",
+    "Alekszity, Marko", "Brittain, Amine", "Cosio, Justin", "Ennis, Christopher", "Fleming, Garrett",
+    "Ghattas, Raafat", "Greenwood, Kai", "Hallberg, Eric", "Meadows, Daniel", "Nguyen, Giang",
+    "OPEN, PAUT Asst 1", "OPEN, PAUT Asst 2", "OPEN, PAUT Tech", "Rojas, Marco", "Roy, Christopher", "Scanlin, Eric",
+    "Silva, Flavio", "Silva, Rodrigo", "Tankersly, Randy", "Taylor, Hiedi", "Ton, Yong",
+    "Trent, James Logan", "Walker, Michael", "Ward, Nabil",
 ]
 
 
@@ -27,13 +28,13 @@ def test_display_name_rules():
 def test_roster_sorted_by_last_name_and_stored_names_kept(admin):
     techs = admin.get("/api/technicians").json()
     assert [t["display_name"] for t in techs] == EXPECTED
-    assert len(techs) == 16
+    assert len([t for t in techs if not t["name"].startswith("OPEN,")]) == 21
     by = {t["name"]: t for t in techs}
     # stored names are still "First Last"
     assert "Marko Alekszity" in by and by["Marko Alekszity"]["display_name"] == "Alekszity, Marko"
     # certification changes and hidden department numbers are untouched
     assert by["Flavio Silva"]["methods"] == ["UTSW", "AUTC", "PAUT", "TOFD", "TFM", "FractureM"]
-    assert by["Kia Greenwood"]["methods"] == ["AUTC Asst."] and by["Kia Greenwood"]["job_class"] == ""
+    assert by["Kai Greenwood"]["methods"] == ["AUTC Asst."] and by["Kai Greenwood"]["job_class"] == ""
 
 
 def test_new_technician_lands_in_alphabetical_position(admin):
@@ -56,12 +57,12 @@ def test_exports_use_last_name_first_in_alphabetical_order(admin):
         r = admin.post("/api/assignments", json={"technician_id": techs[name], "client": "Shell",
                                                  "start_date": "2026-03-02", "end_date": "2026-03-03"})
         assert r.status_code == 201, r.text
-    rows = list(csv.DictReader(io.StringIO(admin.get("/api/export/assignments.csv").text)))
+    rows = [r for r in csv.DictReader(io.StringIO(admin.get("/api/export/assignments.csv").text)) if r["client"] == "Shell" and r["start_date"] == "2026-03-02"]
     assert [r["technician"] for r in rows] == ["Alekszity, Marko", "Ward, Nabil"]
     wb = load_workbook(io.BytesIO(admin.get("/api/export/schedule.xlsx").content))
     ws = wb["Call-Out Schedule"]
     names = [row[0].value for row in ws.iter_rows(min_row=5) if row[0].value]
-    assert names[:16] == EXPECTED
+    assert names[:len(EXPECTED)] == EXPECTED
     cert_names = [r[0] for r in wb["Certifications"].iter_rows(min_row=2, values_only=True)]
     assert cert_names == sorted(cert_names, key=name_sort_key)
     assert "Alekszity, Marko" in cert_names

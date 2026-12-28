@@ -26,5 +26,5 @@ ROSTER = [
     dict(name="Marco Rojas",     job_class="435", secondary_job_class="", methods=["UTSW", "PAUT"], certs=[], offshore=False, ropes=False),
     # Added Dec 27, 2026 at Chris's request. Job class not provided, so left blank.
     dict(name="Christopher Ennis", job_class="", secondary_job_class="", methods=["UTSW", "AUTC", "PAUT"], certs=[], offshore=False, ropes=False),
-    dict(name="Kia Greenwood",  job_class="", secondary_job_class="", methods=["AUTC Asst."], certs=[], offshore=False, ropes=False),
+    dict(name="Kai Greenwood",  job_class="", secondary_job_class="", methods=["AUTC Asst."], certs=[], offshore=False, ropes=False),
 ]

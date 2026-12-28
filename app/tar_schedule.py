@@ -1,0 +1,171 @@
+"""Q1 2027 TAR season assignments from the "PAUT - 1st Quarter TAR Season" roster.
+
+Applied once to fresh installs (after the roster is seeded) and once to an existing
+database (data migration 4). Existing assignments are never changed or removed, and an
+item that is already on the schedule (same technician, client, site and dates) is skipped.
+
+Held back on purpose:
+* Tye Walton (Valero TAR, 11-29 Jan 2027, Tentative): Chris does not want Ty on the list (he does not report to Chris).
+* CITGO "PAUT Tech OPEN, Late Jan/Early Feb, 25 days" and "Dalton Chris Ennis, Late Jan/Early Feb, 20 days":
+  Chris chose Jan 18, 2027 as the start; durations count Monday-Saturday with Sundays off
+  (25 days -> Feb 15, 2027; 20 days -> Feb 9, 2027), as Daniel Meadows's 12 days = Jan 18-30.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import sqlite3
+
+from .db import now_iso
+from .services.names import same_person_key
+
+log = logging.getLogger("ande.db")
+
+SOURCE = "tar-q1-2027"
+
+# People named on the TAR roster who are not yet on the ANDE roster.
+# Blank job class and no certifications: neither was provided.
+NEW_PEOPLE = ["Garrett Fleming", "James Logan Trent", "Daniel Meadows", "Christopher Roy", "Hiedi Taylor"]
+# Certifications Chris supplied for TAR roster additions (exact order). Others were not provided.
+NEW_PEOPLE_METHODS = {"Christopher Roy": ["UTSW", "AUTC", "PAUT"]}
+
+# Two separate unfilled CITGO PAUT Asst positions. Stored as "OPEN, ..." so they display as entered.
+OPEN_POSITIONS = ["OPEN, PAUT Asst 1", "OPEN, PAUT Asst 2", "OPEN, PAUT Tech"]
+
+# technician (stored roster name), client, location, start, end, shift, method, notes
+TAR_ASSIGNMENTS = [
+    ("Eric Hallberg", "Valero", "Port Arthur", "2026-12-14", "2026-12-18", "", "PAUT", "PAUT Tech; Pre-Down"),
+    ("Eric Hallberg", "Valero", "Port Arthur", "2026-12-28", "2027-01-08", "", "PAUT", "PAUT Tech; Pre-Down"),
+    ("Michael Walker", "Valero", "Port Arthur", "2027-01-11", "2027-01-29", "", "PAUT", "PAUT Tech; TAR"),
+    ("Eric Hallberg", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14", "Days", "PAUT", "ISQ or Exxon PAUT"),
+    ("Raafat Ghattas", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14", "Nights", "PAUT", "ISQ or Exxon PAUT"),
+    ("Garrett Fleming", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Tech"),
+    ("OPEN, PAUT Asst 1", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Asst; OPEN position"),
+    ("James Logan Trent", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Tech"),
+    ("OPEN, PAUT Asst 2", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Asst; OPEN position"),
+    ("Daniel Meadows", "CITGO", "Lake Charles", "2027-01-18", "2027-01-30", "", "PAUT", "PAUT Tech; 12 days"),
+    ("Justin Cosio", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "Days", "PAUT", "PAUT Tech"),
+    # Chris confirmed the spelling "Kai Greenwood" (stored earlier as "Kia Greenwood")
+    ("Kai Greenwood", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Asst"),
+    ("Christopher Roy", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Tech"),
+    ("Hiedi Taylor", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Asst"),
+    ("OPEN, PAUT Tech", "CITGO", "Lake Charles", "2027-01-18", "2027-02-15", "", "PAUT",
+     "PAUT Tech; OPEN position; Late Jan/Early Feb; 25 days"),
+    # "Dalton Chris Ennis" on the TAR roster -> existing Christopher Ennis (name kept as is)
+    ("Christopher Ennis", "CITGO", "Lake Charles", "2027-01-18", "2027-02-09", "", "PAUT",
+     "PAUT Tech; Late Jan/Early Feb; 20 days"),
+]
+
+
+# Alternate spellings that refer to the same roster person.
+ALIASES = {"Christopher Roy": ["Chris Roy", "Roy, Chris"]}
+
+
+def _find(conn: sqlite3.Connection, name: str):
+    keys = {same_person_key(n) for n in [name] + ALIASES.get(name, [])}
+    for r in conn.execute("SELECT id, name FROM technicians"):
+        if r["name"].strip().lower() == name.lower() or same_person_key(r["name"]) in keys:
+            return r["id"]
+    return None
+
+
+def _ensure_person(conn: sqlite3.Connection, name: str, notes: str, ts: str) -> int:
+    tid = _find(conn, name)
+    if tid is not None:
+        return tid
+    order = conn.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM technicians").fetchone()[0]
+    cur = conn.execute(
+        """INSERT INTO technicians (name, job_class, secondary_job_class, methods, offshore, ropes,
+               notes, sort_order, active, created_at, updated_at) VALUES (?, '', '', '[]', 0, 0, ?, ?, 1, ?, ?)""",
+        (name, notes, order, ts, ts),
+    )
+    log.info("TAR schedule: added technician %s", name)
+    return cur.lastrowid
+
+
+def rename_kia_to_kai(conn: sqlite3.Connection, ts: str) -> None:
+    """Rename 'Kia Greenwood' to 'Kai Greenwood' on existing databases, keeping id, certs and assignments.
+
+    If 'Kai Greenwood' already exists as a separate row, nothing is renamed (no merge).
+    """
+    kia = conn.execute("SELECT id FROM technicians WHERE name = 'Kia Greenwood' COLLATE NOCASE").fetchone()
+    if not kia:
+        return
+    if conn.execute("SELECT 1 FROM technicians WHERE name = 'Kai Greenwood' COLLATE NOCASE").fetchone():
+        log.warning("TAR schedule: both Kia and Kai Greenwood exist; leaving names unchanged")
+        return
+    conn.execute("UPDATE technicians SET name='Kai Greenwood', updated_at=? WHERE id=?", (ts, kia["id"]))
+    log.info("TAR schedule: renamed Kia Greenwood to Kai Greenwood")
+
+
+def rename_chris_roy(conn: sqlite3.Connection, ts: str) -> None:
+    """If the roster already has 'Chris Roy', rename that one entry to 'Christopher Roy'.
+
+    Skipped if a separate 'Christopher Roy' entry already exists, so nobody is merged or duplicated.
+    """
+    if conn.execute("SELECT 1 FROM technicians WHERE name = 'Christopher Roy' COLLATE NOCASE").fetchone():
+        return
+    keys = {same_person_key(n) for n in ALIASES["Christopher Roy"]}
+    rows = [r for r in conn.execute("SELECT id, name FROM technicians") if same_person_key(r["name"]) in keys]
+    if len(rows) == 1:
+        conn.execute("UPDATE technicians SET name='Christopher Roy', updated_at=? WHERE id=?", (ts, rows[0]["id"]))
+        log.info("TAR schedule: renamed %s to Christopher Roy", rows[0]["name"])
+
+
+def set_methods(conn: sqlite3.Connection, tid: int, methods: list[str], ts: str) -> None:
+    """Set the methods shown under the name, and add matching seeded certification rows (same as the roster seed)."""
+    conn.execute("UPDATE technicians SET methods=?, updated_at=? WHERE id=?", (json.dumps(methods), ts, tid))
+    existing = {(r[0] or "").strip().upper() for r in conn.execute(
+        "SELECT cert_type FROM certifications WHERE technician_id=?", (tid,))}
+    for m in methods:
+        if m.upper() not in existing:
+            conn.execute(
+                """INSERT INTO certifications (technician_id, cert_type, training_status, notes, source,
+                       created_at, updated_at) VALUES (?,?,?,?,?,?,?)""",
+                (tid, m, "On File - Verify Dates",
+                 "Seeded from roster - add cert number, issue and expiration dates.", "seed", ts, ts),
+            )
+            existing.add(m.upper())
+
+
+def apply_tar_schedule(conn: sqlite3.Connection) -> dict:
+    """Add the TAR roster people and assignments. Safe to call more than once."""
+    conn.execute("CREATE TABLE IF NOT EXISTS data_loads (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
+    if conn.execute("SELECT 1 FROM data_loads WHERE name=?", (SOURCE,)).fetchone():
+        return {"added_assignments": 0, "skipped": 0, "already_applied": True}
+    if not conn.execute("SELECT COUNT(*) FROM technicians").fetchone()[0]:
+        return {"added_assignments": 0, "skipped": 0}
+    ts = now_iso()
+    conn.execute("INSERT INTO data_loads (name, applied_at) VALUES (?, ?)", (SOURCE, ts))
+    rename_kia_to_kai(conn, ts)
+    rename_chris_roy(conn, ts)
+    for name in NEW_PEOPLE:
+        tid = _ensure_person(conn, name, "Added from the Q1 2027 TAR roster.", ts)
+        if name in NEW_PEOPLE_METHODS:
+            set_methods(conn, tid, NEW_PEOPLE_METHODS[name], ts)
+    for name in OPEN_POSITIONS:
+        _ensure_person(conn, name, "Unfilled position from the Q1 2027 TAR roster (CITGO Lake Charles, PAUT Asst).", ts)
+    added = skipped = 0
+    for tech, client, location, start, end, shift, method, notes in TAR_ASSIGNMENTS:
+        tid = _find(conn, tech)
+        if tid is None:
+            log.warning("TAR schedule: technician %s not found; assignment skipped", tech)
+            skipped += 1
+            continue
+        exists = conn.execute(
+            """SELECT 1 FROM assignments WHERE technician_id=? AND lower(client)=lower(?) AND lower(location)=lower(?)
+               AND start_date=? AND end_date=?""",
+            (tid, client, location, start, end),
+        ).fetchone()
+        if exists:
+            skipped += 1
+            continue
+        conn.execute(
+            """INSERT INTO assignments (technician_id, client, location, start_date, end_date, shift, method, notes,
+                   source, created_by, updated_by, created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (tid, client, location, start, end, shift, method, notes, SOURCE, "system", "system", ts, ts),
+        )
+        added += 1
+    log.info("TAR schedule: added %d assignments, skipped %d", added, skipped)
+    return {"added_assignments": added, "skipped": skipped}
