@@ -135,6 +135,9 @@ CERT_CORRECTIONS: dict[str, list[str]] = {
     "Rodrigo Silva": ["UTSW", "AUTC", "PAUT", "TOFD"],
     "Eric Scanlin": ["UTSW", "AUTC", "PAUT", "Mskip"],
     "Michael Walker": ["UTSW", "AUTC", "PAUT", "TOFD", "Mskip", "FractureM"],
+    "Nabil Ward": ["UTSW", "AUTC"],
+    "Randy Tankersly": ["UTSW", "AUTC", "PAUT"],
+    "Yong Ton": ["UTSW", "AUTC", "PAUT", "Mskip"],
 }
 # Old roster methods that were seeded as certification rows for these technicians.
 _OLD_SEEDED_METHODS = ["PAUT", "TOFD", "UT", "AUT"]

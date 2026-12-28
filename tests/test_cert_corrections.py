@@ -12,6 +12,9 @@ EXPECTED = {
     "Rodrigo Silva": ["UTSW", "AUTC", "PAUT", "TOFD"],
     "Eric Scanlin": ["UTSW", "AUTC", "PAUT", "Mskip"],
     "Michael Walker": ["UTSW", "AUTC", "PAUT", "TOFD", "Mskip", "FractureM"],
+    "Nabil Ward": ["UTSW", "AUTC"],
+    "Randy Tankersly": ["UTSW", "AUTC", "PAUT"],
+    "Yong Ton": ["UTSW", "AUTC", "PAUT", "Mskip"],
 }
 OLD = {
     "Flavio Silva": ["PAUT", "TOFD", "UT", "AUT"],
@@ -20,6 +23,8 @@ OLD = {
     "Eric Scanlin": ["PAUT"],
     "Michael Walker": ["PAUT", "TOFD", "UT"],
     "Nabil Ward": ["AUT", "UTSW"],
+    "Randy Tankersly": ["PAUT"],
+    "Yong Ton": ["PAUT"],
     "Eric Hallberg": ["PAUT", "GUL"],
 }
 
@@ -45,6 +50,11 @@ def deployed_version_db(path):
         conn.execute("INSERT INTO certifications (technician_id, cert_type, source, created_at, updated_at)"
                      " VALUES (?,?,?,?,?)", (ids["Eric Scanlin"], ct, "seed", ts, ts))
     conn.execute("UPDATE technicians SET offshore=1, ropes=1 WHERE name='Eric Scanlin'")
+    for nm in ("Randy Tankersly", "Yong Ton"):
+        for ct in ("Ropes/SPRAT", "Offshore/BOSIET"):
+            conn.execute("INSERT INTO certifications (technician_id, cert_type, source, created_at, updated_at)"
+                         " VALUES (?,?,?,?,?)", (ids[nm], ct, "seed", ts, ts))
+        conn.execute("UPDATE technicians SET offshore=1, ropes=1 WHERE name=?", (nm,))
     # Chris entered a cert number on Flavio's PAUT row; someone added a manual cert for Rodrigo.
     conn.execute("UPDATE certifications SET cert_number='PAUT-123', expiration_date='2027-06-30'"
                  " WHERE technician_id=? AND cert_type='PAUT'", (ids["Flavio Silva"],))
@@ -85,9 +95,9 @@ def test_fresh_install_has_corrected_lists(admin):
     by = {t["name"]: t for t in admin.get("/api/technicians").json()}
     for name, methods in EXPECTED.items():
         assert by[name]["methods"] == methods
-        extra = ["Ropes/SPRAT", "Offshore/BOSIET"] if name == "Eric Scanlin" else []
+        extra = ["Ropes/SPRAT", "Offshore/BOSIET"] if name in ("Eric Scanlin", "Randy Tankersly", "Yong Ton") else []
         assert sorted(by[name]["cert_types"]) == sorted(methods + extra)
-        if name == "Eric Scanlin":
+        if name in ("Eric Scanlin", "Randy Tankersly", "Yong Ton"):
             assert by[name]["offshore"] and by[name]["ropes"]
     meta = admin.get("/api/meta").json()
     for code in ("AUTC", "HT-PAUT", "TFM", "FractureM", "Mskip"):
@@ -113,12 +123,16 @@ def test_migration_updates_existing_deployed_db(settings):
     assert cert_types(after, "Michael Walker") == sorted(EXPECTED["Michael Walker"])
     eric = after["techs"]["Eric Scanlin"]
     assert eric["offshore"] == 1 and eric["ropes"] == 1
+    assert cert_types(after, "Nabil Ward") == sorted(EXPECTED["Nabil Ward"])
+    for nm in ("Randy Tankersly", "Yong Ton"):
+        assert cert_types(after, nm) == sorted(EXPECTED[nm] + ["Ropes/SPRAT", "Offshore/BOSIET"])
+        assert after["techs"][nm]["offshore"] == 1 and after["techs"][nm]["ropes"] == 1
     # details entered on a kept seeded row survive
     flavio = before["techs"]["Flavio Silva"]["id"]
     paut = next(c for c in after["certs"] if c["technician_id"] == flavio and c["cert_type"] == "PAUT")
     assert paut["cert_number"] == "PAUT-123" and paut["expiration_date"] == "2027-06-30"
     # other technicians, assignments and users/passwords untouched
-    for name in ("Nabil Ward", "Eric Hallberg"):
+    for name in ("Eric Hallberg",):
         assert after["techs"][name] == before["techs"][name]
         assert cert_types(after, name) == cert_types(before, name)
     assert after["assignments"] == before["assignments"]
