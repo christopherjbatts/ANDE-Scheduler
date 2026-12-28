@@ -60,13 +60,12 @@ def test_live_version_4_database_loses_other_department_people_once(settings):
     from app.main import create_app
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 5
+    assert after["version"] == 6
     for name in OTHER:
         assert name not in after["techs"]
     assert after["assignments"] == kept_assignments
     names = set(after["techs"])
-    for name in ("Christopher Roy", "Christopher Ennis", "Kai Greenwood",
-                 "OPEN, PAUT Asst 1", "OPEN, PAUT Asst 2", "OPEN, PAUT Tech"):
+    for name in ("Christopher Roy", "Christopher Ennis", "Kai Greenwood"):
         assert name in names
     assert not any("walton" in n.lower() for n in names)
     assert after["users"] == before["users"]

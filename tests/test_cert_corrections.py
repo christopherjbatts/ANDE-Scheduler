@@ -131,7 +131,7 @@ def test_migration_updates_existing_deployed_db(settings):
     app = create_app(settings)
     after = snapshot(path)
 
-    assert after["version"] == 5
+    assert after["version"] == 6
     for name, methods in EXPECTED.items():
         assert json.loads(after["techs"][name]["methods"]) == methods
     # certification rows now match the corrected lists (+ untouched manual/workbook rows)
@@ -178,13 +178,13 @@ def test_migration_runs_once_and_keeps_later_edits(settings):
     create_app(settings)  # restart: migration 3 must not run again
     snap = snapshot(path)
     assert json.loads(snap["techs"]["Rodrigo Silva"]["methods"]) == ["PAUT"]
-    assert snap["version"] == 5
+    assert snap["version"] == 6
 
 
 def test_migration_from_version_0_and_1(tmp_path):
     # brand-new file: SQL migrations + data migration
     conn = db.connect(tmp_path / "new.db")
-    assert db.migrate(conn) == 5
+    assert db.migrate(conn) == 6
     conn.commit()
-    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 5
+    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 6
     conn.close()

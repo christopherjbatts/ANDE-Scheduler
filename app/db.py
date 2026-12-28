@@ -291,7 +291,21 @@ def remove_other_department_migration(conn: sqlite3.Connection) -> None:
     remove_other_department_people(conn)
 
 
-DATA_MIGRATIONS = [apply_cert_corrections, apply_tar_migration, remove_other_department_migration]
+def remove_open_positions_migration(conn: sqlite3.Connection) -> None:
+    """Migration 6: remove the three OPEN positions and their imported assignments.
+
+    Runs once. Fresh installs never add these rows, so this finds nothing there.
+    """
+    from .tar_schedule import remove_open_positions
+    remove_open_positions(conn)
+
+
+DATA_MIGRATIONS = [
+    apply_cert_corrections,
+    apply_tar_migration,
+    remove_other_department_migration,
+    remove_open_positions_migration,
+]
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:

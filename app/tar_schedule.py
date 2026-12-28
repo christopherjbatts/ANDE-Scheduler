@@ -5,6 +5,8 @@ database (data migration 4). Existing assignments are never changed or removed, 
 item that is already on the schedule (same technician, client, site and dates) is skipped.
 
 Held back on purpose:
+* OPEN, PAUT Asst 1; OPEN, PAUT Asst 2; OPEN, PAUT Tech: unfilled positions. Chris asked
+  (Dec 27, 2026) that all three and their assignments be removed. Migration 6 does that.
 * Garrett Fleming, James Logan Trent, Daniel Meadows and Hiedi Taylor: named on the TAR
   roster but supplied by other departments. Chris asked (Dec 27, 2026) that they stay off
   the ANDE roster. Migration 5 removes them from databases that already loaded them.
@@ -32,8 +34,9 @@ NEW_PEOPLE = ["Christopher Roy"]
 # Certifications Chris supplied for TAR roster additions (exact order). Others were not provided.
 NEW_PEOPLE_METHODS = {"Christopher Roy": ["UTSW", "AUTC", "PAUT"]}
 
-# Two separate unfilled CITGO PAUT Asst positions. Stored as "OPEN, ..." so they display as entered.
-OPEN_POSITIONS = ["OPEN, PAUT Asst 1", "OPEN, PAUT Asst 2", "OPEN, PAUT Tech"]
+# The three unfilled CITGO positions were removed at Chris's request (Dec 27, 2026).
+# Migration 6 removes them from databases that already loaded them.
+OPEN_POSITIONS: list[str] = []
 
 # technician (stored roster name), client, location, start, end, shift, method, notes
 TAR_ASSIGNMENTS = [
@@ -42,14 +45,10 @@ TAR_ASSIGNMENTS = [
     ("Michael Walker", "Valero", "Port Arthur", "2027-01-11", "2027-01-29", "", "PAUT", "PAUT Tech; TAR"),
     ("Eric Hallberg", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14", "Days", "PAUT", "ISQ or Exxon PAUT"),
     ("Raafat Ghattas", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14", "Nights", "PAUT", "ISQ or Exxon PAUT"),
-    ("OPEN, PAUT Asst 1", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Asst; OPEN position"),
-    ("OPEN, PAUT Asst 2", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Asst; OPEN position"),
     ("Justin Cosio", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "Days", "PAUT", "PAUT Tech"),
     # Chris confirmed the spelling "Kai Greenwood" (stored earlier as "Kia Greenwood")
     ("Kai Greenwood", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Asst"),
     ("Christopher Roy", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Tech"),
-    ("OPEN, PAUT Tech", "CITGO", "Lake Charles", "2027-01-18", "2027-02-15", "", "PAUT",
-     "PAUT Tech; OPEN position; Late Jan/Early Feb; 25 days"),
     # "Dalton Chris Ennis" on the TAR roster -> existing Christopher Ennis (name kept as is)
     ("Christopher Ennis", "CITGO", "Lake Charles", "2027-01-18", "2027-02-09", "", "PAUT",
      "PAUT Tech; Late Jan/Early Feb; 20 days"),
@@ -236,4 +235,47 @@ def remove_other_department_people(conn: sqlite3.Connection) -> dict:
             conn.execute("DELETE FROM technicians WHERE id=?", (tid,))
             removed.append(name)
             log.info("Migration 5: removed %s and %d TAR assignment(s)", name, n)
+    return {"removed": removed, "deactivated": deactivated, "assignments_removed": assignments_removed}
+
+
+# Unfilled CITGO Lake Charles positions Chris asked to remove, with their imported assignments.
+REMOVED_OPEN_POSITIONS = ["OPEN, PAUT Asst 1", "OPEN, PAUT Asst 2", "OPEN, PAUT Tech"]
+_OPEN_ADDED_NOTE = "Unfilled position from the Q1 2027 TAR roster (CITGO Lake Charles, PAUT Asst)."
+
+
+def remove_open_positions(conn: sqlite3.Connection) -> dict:
+    """Migration 6: remove the three OPEN placeholder rows and their imported assignments, once.
+
+    * Deletes only assignments imported from the TAR roster (source 'tar-q1-2027') that are
+      still on one of these rows, including pieces split off by a per-day edit.
+    * If nothing else is attached, the placeholder row is deleted.
+    * If the row has other data (another assignment, certifications, equipment, equipment
+      history, or details entered on the row), that data is kept and the row is deactivated
+      so it stays off the schedule.
+    * Nobody else, and no user account or password, is changed.
+    """
+    removed, deactivated, assignments_removed = [], [], 0
+    ts = now_iso()
+    for name in REMOVED_OPEN_POSITIONS:
+        row = conn.execute("SELECT * FROM technicians WHERE name = ? COLLATE NOCASE", (name,)).fetchone()
+        if row is None:
+            continue
+        tid = row["id"]
+        n = conn.execute(
+            "DELETE FROM assignments WHERE technician_id=? AND source=?", (tid, SOURCE)
+        ).rowcount
+        assignments_removed += n
+        extra = _other_data(conn, row)
+        notes = (row["notes"] or "").strip()
+        if notes == _OPEN_ADDED_NOTE and "notes" in extra:
+            extra.remove("notes")
+        if extra:
+            conn.execute("UPDATE technicians SET active=0, updated_at=? WHERE id=?", (ts, tid))
+            deactivated.append(name)
+            log.info("Migration 6: removed %d TAR assignment(s) for %s and deactivated it; kept other data: %s",
+                     n, name, ", ".join(extra))
+        else:
+            conn.execute("DELETE FROM technicians WHERE id=?", (tid,))
+            removed.append(name)
+            log.info("Migration 6: removed %s and %d TAR assignment(s)", name, n)
     return {"removed": removed, "deactivated": deactivated, "assignments_removed": assignments_removed}

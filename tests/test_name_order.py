@@ -9,7 +9,7 @@ from app.services.names import display_name, name_sort_key, same_person_key
 EXPECTED = [
     "Alekszity, Marko", "Brittain, Amine", "Cosio, Justin", "Ennis, Christopher",
     "Ghattas, Raafat", "Greenwood, Kai", "Hallberg, Eric", "Nguyen, Giang",
-    "OPEN, PAUT Asst 1", "OPEN, PAUT Asst 2", "OPEN, PAUT Tech", "Rojas, Marco", "Roy, Christopher", "Scanlin, Eric",
+    "Rojas, Marco", "Roy, Christopher", "Scanlin, Eric",
     "Silva, Flavio", "Silva, Rodrigo", "Tankersly, Randy", "Ton, Yong",
     "Walker, Michael", "Ward, Nabil",
 ]

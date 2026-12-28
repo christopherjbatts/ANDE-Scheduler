@@ -9,12 +9,9 @@ EXPECTED = {
     ("Michael Walker", "Valero", "Port Arthur", "2027-01-11", "2027-01-29"),
     ("Eric Hallberg", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14"),
     ("Raafat Ghattas", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14"),
-    ("OPEN, PAUT Asst 1", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20"),
-    ("OPEN, PAUT Asst 2", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20"),
     ("Justin Cosio", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06"),
     ("Kai Greenwood", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06"),
     ("Christopher Roy", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06"),
-    ("OPEN, PAUT Tech", "CITGO", "Lake Charles", "2027-01-18", "2027-02-15"),
     ("Christopher Ennis", "CITGO", "Lake Charles", "2027-01-18", "2027-02-09"),
 }
 
@@ -35,7 +32,7 @@ def tar_rows(client):
 def test_fresh_install_has_tar_schedule(admin):
     rows, names = tar_rows(admin)
     got = {(names[a["technician_id"]], a["client"], a["location"], a["start_date"], a["end_date"]) for a in rows}
-    assert got == EXPECTED and len(rows) == 12
+    assert got == EXPECTED and len(rows) == 9
     by = {(names[a["technician_id"]], a["start_date"]): a for a in rows}
     assert by[("Eric Hallberg", "2027-01-18")]["shift"] == "Days"
     assert by[("Raafat Ghattas", "2027-01-18")]["shift"] == "Nights"
@@ -55,7 +52,6 @@ def test_fresh_install_has_tar_schedule(admin):
     assert next(t for t in techs if t["name"] == "Kai Greenwood")["display_name"] == "Greenwood, Kai"
     assert next(t for t in techs if t["name"] == "Kai Greenwood")["methods"] == ["AUTC Asst."]
     assert "20 days" in by[("Christopher Ennis", "2027-01-18")]["notes"]
-    assert "25 days" in by[("OPEN, PAUT Tech", "2027-01-18")]["notes"]
     assert next(t for t in techs if t["name"] == "Christopher Roy")["display_name"] == "Roy, Christopher"
     assert sum(1 for n in tnames if "roy" in n.lower()) == 1
     assert "Chris Roy" not in tnames
@@ -72,7 +68,7 @@ def test_restart_does_not_duplicate_or_restore_deleted(admin, settings):
     c = make_client(create_app(settings), "chief", "admin-password-123")
     again, _ = tar_rows(c)
     assert len(again) == len(rows) - 1
-    assert len(c.get("/api/technicians").json()) == 20
+    assert len(c.get("/api/technicians").json()) == 17
 
 
 def _live_like_db(path, kia_name="Kia Greenwood"):
@@ -99,7 +95,7 @@ def test_existing_database_gets_tar_schedule_once_and_renames_kia(settings):
     from tests.conftest import make_client
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 5
+    assert after["version"] == 6
     assert "Kia Greenwood" not in after["techs"]
     assert after["techs"]["Kai Greenwood"]["id"] == kia_id
     assert [a for a in after["assignments"] if a["source"] != "tar-q1-2027"] == before["assignments"]
@@ -110,7 +106,7 @@ def test_existing_database_gets_tar_schedule_once_and_renames_kia(settings):
         if name != "Kia Greenwood":
             assert after["techs"][name]["id"] == t["id"]
     create_app(settings)
-    assert len(db_tar_rows(path)[0]) == 12
+    assert len(db_tar_rows(path)[0]) == 9
     assert len(snapshot(path)["techs"]) == len(after["techs"])
 
 
@@ -131,9 +127,9 @@ def test_existing_database_already_at_version_3_with_kia(settings):
     from tests.conftest import make_client
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 5
+    assert after["version"] == 6
     assert "Kai Greenwood" in after["techs"] and "Kia Greenwood" not in after["techs"]
-    assert len(db_tar_rows(path)[0]) == 12
+    assert len(db_tar_rows(path)[0]) == 9
     assert [a for a in after["assignments"] if a["source"] != "tar-q1-2027"] == before["assignments"]
 
 
