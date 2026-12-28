@@ -111,7 +111,7 @@ def test_roster_seeded(admin):
     assert by["Eric Scanlin"]["offshore"] and by["Eric Scanlin"]["ropes"]
     assert by["Flavio Silva"]["methods"] == ["UTSW", "AUTC", "PAUT", "TOFD", "TFM", "FractureM"]
     assert by["Nabil Ward"]["methods"] == ["UTSW", "AUTC"]
-    assert by["Eric Hallberg"]["methods"] == ["PAUT", "GUL"]
+    assert by["Eric Hallberg"]["methods"] == ["UTSW", "AUTC", "PAUT", "GUL"]
     assert all(t["job_class"] in ("435", "407") for t in techs)
     # no fabricated schedule data
     assert admin.get("/api/assignments").json() == []

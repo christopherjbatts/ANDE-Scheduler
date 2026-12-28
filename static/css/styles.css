@@ -123,7 +123,7 @@ table.grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; 
 .tech-name { font-weight: 700; color: var(--navy); font-size: 13px; cursor: pointer; }
 .tech-meta { font-size: 11px; color: var(--slate-500); margin-top: 2px; }
 /* Wider technician column so longer certification lists (e.g. Flavio) fit under the name. */
-:root { --tech-col: 250px; }
+:root { --tech-col: 320px; }
 .tech-meta { overflow-wrap: break-word; }
 .dual { color: var(--red); font-weight: 700; }
 .grid td.week, .grid th.week { width: var(--week-col); min-width: var(--week-col); max-width: var(--week-col); }

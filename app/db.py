@@ -138,9 +138,12 @@ CERT_CORRECTIONS: dict[str, list[str]] = {
     "Nabil Ward": ["UTSW", "AUTC"],
     "Randy Tankersly": ["UTSW", "AUTC", "PAUT"],
     "Yong Ton": ["UTSW", "AUTC", "PAUT", "Mskip"],
+    "Eric Hallberg": ["UTSW", "AUTC", "PAUT", "GUL"],
+    "Raafat Ghattas": ["UTSW", "AUTC", "PAUT", "TOFD", "Mskip", "FractureM"],
+    "Justin Cosio": ["UTSW", "AUTC", "PAUT", "HT-PAUT", "TOFD", "TFM", "Mskip", "FractureM"],
 }
 # Old roster methods that were seeded as certification rows for these technicians.
-_OLD_SEEDED_METHODS = ["PAUT", "TOFD", "UT", "AUT"]
+_OLD_SEEDED_METHODS = ["PAUT", "TOFD", "UT", "AUT", "GUL"]
 
 
 def now_iso() -> str:
