@@ -31,3 +31,11 @@ table.callout .eowcol span { writing-mode: vertical-rl; transform: rotate(180deg
   .callout-page:last-child { page-break-after: auto; break-after: auto; }
   table.callout tr { page-break-inside: avoid; }
 }
+
+/* Printing is always light, even when the dark theme is on. */
+@media print {
+  html[data-theme="dark"] { color-scheme: light; }
+  html[data-theme="dark"] body { background: #fff !important; color: #1F2933 !important; }
+  html[data-theme="dark"] #print-root, html[data-theme="dark"] .callout-page { background: #fff !important; color: #1F2933 !important; }
+  #btn-theme, .theme-login { display: none !important; }
+}

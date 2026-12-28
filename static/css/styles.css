@@ -265,3 +265,154 @@ table.grid.daily td.day.conflict { background: repeating-linear-gradient(45deg, 
 table.grid.daily td.day.single { min-width: 320px; }
 table.grid.daily td.day.single .chip { white-space: normal; font-size: 13px; padding: 6px 8px; }
 table.grid.daily .chip .sub.span { opacity: .75; font-style: italic; }
+
+/* ---------- theme toggle ---------- */
+#btn-theme { min-width: 74px; justify-content: center; }
+.theme-login { position: fixed; top: 14px; right: 14px; z-index: 5; }
+
+/* ---------- dark theme ----------
+   Deep slate surfaces, soft borders, high-contrast text. Client chips keep their own
+   colours; only the surfaces around them change. Print always stays light (print.css). */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --navy: #9CC3F0;            /* headings / names: light blue on dark */
+  --navy-2: #7FB0EA;
+  --navy-3: #26364B;          /* hover / selected tint */
+  --red: #F26D7D;
+  --slate-900: #E6EBF1;       /* body text */
+  --slate-700: #C5CED8;
+  --slate-500: #9AA7B5;       /* muted text */
+  --slate-300: #46566A;       /* control borders */
+  --slate-200: #2E3B4C;       /* card / grid borders */
+  --slate-100: #141B24;       /* page background */
+  --white: #1C2531;           /* card / surface */
+  --ok: #5FD08A;
+  --warn: #F0BE5A;
+  --danger: #FF8A8A;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .55);
+  --dk-surface-2: #222D3B;
+  --dk-header: #1F3148;
+  --dk-header-2: #182739;
+}
+html[data-theme="dark"] body { background: var(--slate-100); color: var(--slate-900); }
+html[data-theme="dark"] a { color: #9CC3F0; }
+
+/* top bar + logo: the Acuren logo is navy artwork on white, so it sits on a clean white pill */
+html[data-theme="dark"] .topbar { background: #18212C; border-bottom-color: #3B6EA8; }
+html[data-theme="dark"] .brand img,
+html[data-theme="dark"] .login-card img {
+  background: #FFFFFF; border-radius: 8px; padding: 4px 7px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .35);
+}
+html[data-theme="dark"] .brand img { height: 44px; }
+html[data-theme="dark"] .brand .t1 { color: #F1F5F9; }
+html[data-theme="dark"] .brand .t2 { color: #A9B6C4; }
+html[data-theme="dark"] .tab { color: #C5CED8; }
+html[data-theme="dark"] .tab:hover { background: #26364B; color: #F1F5F9; }
+html[data-theme="dark"] .tab.active { background: #2F6DB5; color: #FFFFFF; }
+html[data-theme="dark"] .role-badge { background: #26364B; color: #BFD7F5; }
+html[data-theme="dark"] .role-badge.viewer { background: #2E3B4C; color: #C5CED8; }
+
+/* buttons & forms */
+html[data-theme="dark"] .btn { background: #243040; border-color: #46566A; color: #E6EBF1; }
+html[data-theme="dark"] .btn:hover { border-color: #7FB0EA; color: #FFFFFF; background: #2B394B; }
+html[data-theme="dark"] .btn.primary { background: #2F6DB5; border-color: #2F6DB5; color: #FFFFFF; }
+html[data-theme="dark"] .btn.primary:hover { background: #3B7FCB; }
+html[data-theme="dark"] .btn.danger { color: #FF9C9C; border-color: #7A3B3B; background: #2A2228; }
+html[data-theme="dark"] .btn.danger:hover { background: #3A272C; }
+html[data-theme="dark"] .btn.ghost { background: transparent; border-color: transparent; }
+html[data-theme="dark"] input[type=text], html[data-theme="dark"] input[type=password], html[data-theme="dark"] input[type=date],
+html[data-theme="dark"] input[type=number], html[data-theme="dark"] input[type=search], html[data-theme="dark"] select,
+html[data-theme="dark"] textarea { background: #141C26; border-color: #46566A; color: #E6EBF1; }
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #8391A1; }
+html[data-theme="dark"] input:focus, html[data-theme="dark"] select:focus, html[data-theme="dark"] textarea:focus {
+  outline-color: rgba(127, 176, 234, .45); border-color: #7FB0EA; }
+html[data-theme="dark"] option { background: #1C2531; color: #E6EBF1; }
+
+/* cards, sidebar, toolbar */
+html[data-theme="dark"] .card { background: #1C2531; border-color: #2E3B4C; box-shadow: none; }
+html[data-theme="dark"] .card h3, html[data-theme="dark"] .kit-cards .card h4 { color: #BFD7F5; }
+html[data-theme="dark"] .sidebar h4 { color: #A9B6C4; }
+html[data-theme="dark"] strong[style*="--navy"], html[data-theme="dark"] h4[style*="--navy"] { color: #BFD7F5 !important; }
+html[data-theme="dark"] .seg { border-color: #46566A; }
+html[data-theme="dark"] .seg button { background: #243040; color: #D5DDE6; }
+html[data-theme="dark"] .seg button.active { background: #2F6DB5; color: #FFFFFF; }
+html[data-theme="dark"] .dropdown-menu { background: #222D3B; border-color: #3A4A5E; }
+html[data-theme="dark"] .dropdown-menu a, html[data-theme="dark"] .dropdown-menu button { color: #E6EBF1; }
+html[data-theme="dark"] .dropdown-menu a:hover, html[data-theme="dark"] .dropdown-menu button:hover { background: #2E3F55; }
+html[data-theme="dark"] .legend { color: #C5CED8; }
+html[data-theme="dark"] .swatch { border-color: rgba(255, 255, 255, .35); }
+html[data-theme="dark"] .banner.conflict { background: #3A2226; border-color: #8A3F45; color: #FFD2D2; }
+html[data-theme="dark"] .banner.conflict strong { color: #FF9C9C; }
+
+/* schedule grid */
+html[data-theme="dark"] .grid-wrap { background: #1A222D; border-color: #33414F; }
+html[data-theme="dark"] .grid th, html[data-theme="dark"] .grid td { border-right-color: #2C3948; border-bottom-color: #2C3948; }
+html[data-theme="dark"] .grid thead th { background: #1F3148; color: #F1F5F9; }
+html[data-theme="dark"] .grid thead tr.months th { background: #182739; color: #D6E2F0; }
+html[data-theme="dark"] .grid thead th.week.today,
+html[data-theme="dark"] table.grid.daily thead th.day.today,
+html[data-theme="dark"] table.grid.daily thead th.day.today.weekend { background: #B3263A; color: #FFFFFF; }
+html[data-theme="dark"] table.grid.daily thead th.day.weekend { background: #263A54; }
+html[data-theme="dark"] .grid tbody td { background: #1A222D; }
+html[data-theme="dark"] .grid tbody tr:nth-child(even) td { background: #1E2835; }
+html[data-theme="dark"] .grid .tech-col { background: #1C2531; box-shadow: 2px 0 0 #33414F; }
+html[data-theme="dark"] .grid tbody tr:nth-child(even) .tech-col { background: #202A38; }
+html[data-theme="dark"] .grid thead .tech-col { background: #1F3148; }
+html[data-theme="dark"] .grid thead tr.months .tech-col { background: #182739; }
+html[data-theme="dark"] .tech-name { color: #EAF2FC; }
+html[data-theme="dark"] .tech-meta { color: #A9B6C4; }
+html[data-theme="dark"] .dual { color: #FF8A8A; }
+html[data-theme="dark"] .grid td.week.editable:hover,
+html[data-theme="dark"] table.grid.daily td.day.editable:hover { background: #2A3A4F; }
+html[data-theme="dark"] .grid td.week.today,
+html[data-theme="dark"] table.grid.daily td.day.today { background: #3A2630; }
+html[data-theme="dark"] .grid td.week.conflict,
+html[data-theme="dark"] table.grid.daily td.day.conflict {
+  background: repeating-linear-gradient(45deg, #3A2226, #3A2226 6px, #4A2A2F 6px, #4A2A2F 12px); }
+html[data-theme="dark"] .grid .eow { background: #0F151D !important; }
+html[data-theme="dark"] .grid tbody .eow { border-bottom-color: #0F151D; }
+html[data-theme="dark"] .grid thead .eow span, html[data-theme="dark"] .eow-label { color: #C5CED8; }
+html[data-theme="dark"] .chip { border-color: rgba(255, 255, 255, .28); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+html[data-theme="dark"] .chip.conflict { outline-color: #FF6B6B; }
+html[data-theme="dark"] .empty-state { color: #A9B6C4; }
+html[data-theme="dark"] .daily-nav .daily-title { color: #D6E2F0; }
+
+/* tooltip, toast, modal */
+html[data-theme="dark"] .tooltip { background: #0F151D; color: #F1F5F9; border: 1px solid #3A4A5E; }
+html[data-theme="dark"] .toast { background: #0F151D; border: 1px solid #3A4A5E; }
+html[data-theme="dark"] .toast.error { background: #8E2A2A; }
+html[data-theme="dark"] .modal-backdrop { background: rgba(5, 8, 12, .65); }
+html[data-theme="dark"] .modal { background: #1C2531; border: 1px solid #33414F; }
+html[data-theme="dark"] .modal header, html[data-theme="dark"] .modal footer { border-color: #2E3B4C; }
+html[data-theme="dark"] .modal header h2 { color: #EAF2FC; }
+html[data-theme="dark"] .warnbox { background: #3A2226; border-color: #8A3F45; color: #FFD2D2; }
+html[data-theme="dark"] .infobox { background: #1F3148; border-color: #3B5A80; color: #D6E2F0; }
+html[data-theme="dark"] dl.detail dt { color: #A9B6C4; }
+
+/* tables, badges */
+html[data-theme="dark"] table.data { background: #1C2531; }
+html[data-theme="dark"] table.data th { color: #A9B6C4; border-bottom-color: #3A4A5E; }
+html[data-theme="dark"] table.data td { border-bottom-color: #2C3948; }
+html[data-theme="dark"] table.data tbody tr:nth-child(even) td { background: #1F2936; }
+html[data-theme="dark"] table.data tr:hover td { background: #26364B; }
+html[data-theme="dark"] .badge.valid, html[data-theme="dark"] .badge.Available { background: #173A26; color: #7BE0A0; }
+html[data-theme="dark"] .badge.expiring, html[data-theme="dark"] .badge.Calibration { background: #3D3116; color: #F5CB74; }
+html[data-theme="dark"] .badge.expired, html[data-theme="dark"] .badge.Repair { background: #43232A; color: #FFA3A3; }
+html[data-theme="dark"] .badge.no-date { background: #2E3B4C; color: #C5CED8; }
+html[data-theme="dark"] .badge.Assigned { background: #1F3148; color: #BFD7F5; }
+html[data-theme="dark"] .tag { background: #2E3B4C; color: #D5DDE6; }
+html[data-theme="dark"] .tag.navy { background: #2F6DB5; color: #FFFFFF; }
+html[data-theme="dark"] .tag.red { background: #B3263A; color: #FFFFFF; }
+html[data-theme="dark"] .tech-list button { color: #E6EBF1; }
+html[data-theme="dark"] .tech-list button:hover { background: #26364B; }
+html[data-theme="dark"] .tech-list button.active { background: #2A4364; }
+
+/* print preview overlay keeps white pages; only the surround is darkened */
+html[data-theme="dark"] .print-overlay { background: #0F151D; }
+html[data-theme="dark"] .print-overlay .print-toolbar { background: #182739; }
+
+/* login */
+html[data-theme="dark"] .login-wrap { background: linear-gradient(160deg, #0F1A2A 0%, #0B1320 55%, #0A0F16 100%); }
+html[data-theme="dark"] .login-card { background: #1C2531; border: 1px solid #33414F; }
+html[data-theme="dark"] .login-card h1 { color: #EAF2FC; }
+html[data-theme="dark"] .theme-login { background: #243040; border-color: #46566A; color: #E6EBF1; }
