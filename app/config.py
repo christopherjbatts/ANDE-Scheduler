@@ -54,12 +54,12 @@ CLIENTS: list[dict] = [
 DEFAULT_CLIENT_COLOR = {"color": "#52606D", "text": "#FFFFFF"}
 
 # Methods offered in the assignment form / method filter
-METHODS = ["PAUT", "TOFD", "AUT", "AUTC", "UT", "UTT", "UTSW", "HT-PAUT", "TFM", "FractureM",
+METHODS = ["PAUT", "TOFD", "AUT", "AUTC", "UT", "UTT", "UTSW", "HT-PAUT", "TFM", "FractureM", "Mskip",
            "MT", "PT", "VT", "PMI", "GUL", "RT"]
 
 # Certification / qualification types available in the cert tracker
 CERT_TYPES = [
-    "PAUT", "TOFD", "AUT", "AUTC", "UT", "UTT", "UTSW", "HT-PAUT", "TFM", "FractureM", "MT", "PT", "VT", "PMI", "GUL",
+    "PAUT", "TOFD", "AUT", "AUTC", "UT", "UTT", "UTSW", "HT-PAUT", "TFM", "FractureM", "Mskip", "MT", "PT", "VT", "PMI", "GUL",
     "CWI", "ANDE Level III", "ASNT Level III", "ACCP",
     "QUPA", "QUTE", "QUSE-PA", "ISQ",
     "Ropes/SPRAT", "Offshore/BOSIET", "TWIC", "Other",

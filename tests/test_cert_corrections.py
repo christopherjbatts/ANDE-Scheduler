@@ -1,4 +1,4 @@
-"""Migration 3: corrected certification lists for Flavio, Marko and Rodrigo, applied to an existing
+"""Migration 3: corrected certification lists for Flavio, Marko, Rodrigo, Eric and Michael, applied to an existing
 (deployed-version, schema version 2) database without touching anything else."""
 import json
 import sqlite3
@@ -10,13 +10,17 @@ EXPECTED = {
     "Flavio Silva": ["UTSW", "AUTC", "PAUT", "TOFD", "TFM", "FractureM"],
     "Marko Alekszity": ["UTSW", "AUTC", "PAUT", "HT-PAUT", "TOFD", "TFM"],
     "Rodrigo Silva": ["UTSW", "AUTC", "PAUT", "TOFD"],
+    "Eric Scanlin": ["UTSW", "AUTC", "PAUT", "Mskip"],
+    "Michael Walker": ["UTSW", "AUTC", "PAUT", "TOFD", "Mskip", "FractureM"],
 }
 OLD = {
     "Flavio Silva": ["PAUT", "TOFD", "UT", "AUT"],
     "Marko Alekszity": ["PAUT", "TOFD", "UT", "AUT"],
     "Rodrigo Silva": ["PAUT", "TOFD", "UT", "AUT"],
+    "Eric Scanlin": ["PAUT"],
     "Michael Walker": ["PAUT", "TOFD", "UT"],
     "Nabil Ward": ["AUT", "UTSW"],
+    "Eric Hallberg": ["PAUT", "GUL"],
 }
 
 
@@ -37,6 +41,10 @@ def deployed_version_db(path):
                          " created_at, updated_at) VALUES (?,?,?,?,?,?,?)",
                          (cur.lastrowid, m, "On File - Verify Dates", "Seeded from roster", "seed", ts, ts))
     ids = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM technicians")}
+    for ct in ("Ropes/SPRAT", "Offshore/BOSIET"):
+        conn.execute("INSERT INTO certifications (technician_id, cert_type, source, created_at, updated_at)"
+                     " VALUES (?,?,?,?,?)", (ids["Eric Scanlin"], ct, "seed", ts, ts))
+    conn.execute("UPDATE technicians SET offshore=1, ropes=1 WHERE name='Eric Scanlin'")
     # Chris entered a cert number on Flavio's PAUT row; someone added a manual cert for Rodrigo.
     conn.execute("UPDATE certifications SET cert_number='PAUT-123', expiration_date='2027-06-30'"
                  " WHERE technician_id=? AND cert_type='PAUT'", (ids["Flavio Silva"],))
@@ -77,9 +85,12 @@ def test_fresh_install_has_corrected_lists(admin):
     by = {t["name"]: t for t in admin.get("/api/technicians").json()}
     for name, methods in EXPECTED.items():
         assert by[name]["methods"] == methods
-        assert sorted(by[name]["cert_types"]) == sorted(methods)
+        extra = ["Ropes/SPRAT", "Offshore/BOSIET"] if name == "Eric Scanlin" else []
+        assert sorted(by[name]["cert_types"]) == sorted(methods + extra)
+        if name == "Eric Scanlin":
+            assert by[name]["offshore"] and by[name]["ropes"]
     meta = admin.get("/api/meta").json()
-    for code in ("AUTC", "HT-PAUT", "TFM", "FractureM"):
+    for code in ("AUTC", "HT-PAUT", "TFM", "FractureM", "Mskip"):
         assert code in meta["methods"] and code in meta["cert_types"]
 
 
@@ -98,12 +109,16 @@ def test_migration_updates_existing_deployed_db(settings):
     assert cert_types(after, "Flavio Silva") == sorted(EXPECTED["Flavio Silva"])
     assert cert_types(after, "Marko Alekszity") == sorted(EXPECTED["Marko Alekszity"] + ["CWI"])
     assert cert_types(after, "Rodrigo Silva") == sorted(EXPECTED["Rodrigo Silva"] + ["TWIC"])
+    assert cert_types(after, "Eric Scanlin") == sorted(EXPECTED["Eric Scanlin"] + ["Ropes/SPRAT", "Offshore/BOSIET"])
+    assert cert_types(after, "Michael Walker") == sorted(EXPECTED["Michael Walker"])
+    eric = after["techs"]["Eric Scanlin"]
+    assert eric["offshore"] == 1 and eric["ropes"] == 1
     # details entered on a kept seeded row survive
     flavio = before["techs"]["Flavio Silva"]["id"]
     paut = next(c for c in after["certs"] if c["technician_id"] == flavio and c["cert_type"] == "PAUT")
     assert paut["cert_number"] == "PAUT-123" and paut["expiration_date"] == "2027-06-30"
     # other technicians, assignments and users/passwords untouched
-    for name in ("Michael Walker", "Nabil Ward"):
+    for name in ("Nabil Ward", "Eric Hallberg"):
         assert after["techs"][name] == before["techs"][name]
         assert cert_types(after, name) == cert_types(before, name)
     assert after["assignments"] == before["assignments"]
