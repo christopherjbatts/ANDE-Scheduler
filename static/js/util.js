@@ -43,6 +43,15 @@ export function shiftShort(shift) {
   return ({ Days: 'D', Nights: 'N', 'Days/Nights': 'D/N' })[shift] || '';
 }
 
+/** Subtitle under a technician's name on the schedule: methods (+ offshore / ropes).
+ *  The job class / department number is intentionally not shown here (display only; data unchanged). */
+export function techSubtitle(t) {
+  const parts = [(t.methods || []).filter(Boolean).join('/')];
+  if (t.offshore) parts.push('OFF');
+  if (t.ropes) parts.push('ROPES');
+  return parts.filter(Boolean).join(' · ');
+}
+
 export function techById(id) { return state.techs.find((t) => t.id === Number(id)); }
 
 export function options(list, selected, { blank } = {}) {

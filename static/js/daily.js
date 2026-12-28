@@ -4,7 +4,7 @@
 import { canEdit, state } from './state.js';
 import { assignmentMatches, techVisible } from './filters.js';
 import { openAssignmentDetail, openAssignmentModal } from './modals.js';
-import { addDays, clientStyle, daysBetween, dow, esc, fmtDate, parseISO, shiftShort, todayISO } from './util.js';
+import { addDays, clientStyle, daysBetween, dow, esc, fmtDate, parseISO, shiftShort, techSubtitle, todayISO } from './util.js';
 
 const wrap = () => document.getElementById('grid-wrap');
 
@@ -65,8 +65,7 @@ export function renderDaily() {
   let body = '';
   for (const t of techs) {
     body += `<tr data-tech="${t.id}"><td class="tech-col"><div class="tech-name" data-tech-name="${t.id}">${esc(t.name)}</div>
-      <div class="tech-meta">${esc(t.job_class_display)}${t.dual_class ? ' <span class="dual">DUAL</span>' : ''} · ${esc((t.methods || []).join('/'))}
-      ${t.offshore ? ' · OFF' : ''}${t.ropes ? ' · ROPES' : ''}</div></td>`;
+      <div class="tech-meta">${esc(techSubtitle(t))}</div></td>`;
     for (const d of days) {
       const list = onDay(t.id, d);
       const conflict = list.length > 1 && list.some((a) => state.conflictIds.has(a.id));
