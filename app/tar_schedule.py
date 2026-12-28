@@ -279,3 +279,62 @@ def remove_open_positions(conn: sqlite3.Connection) -> dict:
             removed.append(name)
             log.info("Migration 6: removed %s and %d TAR assignment(s)", name, n)
     return {"removed": removed, "deactivated": deactivated, "assignments_removed": assignments_removed}
+
+
+# Tentative Exxon Beaumont TAR (Michelle D. Hoke, added Dec 28, 2026), Mar 27 - May 19, 2027.
+# Only the seven people on Chris's ANDE roster. Heidi Taylor (other department) and the eight
+# OPEN rows on that roster are left off at Chris's request. The app has no status field,
+# so "Tentative" goes at the start of the notes.
+BEAUMONT_SOURCE = "tar-exxon-beaumont-2027"
+BEAUMONT_ASSIGNMENTS = [
+    ("Eric Hallberg", "Days", "PAUT Tech"),
+    ("Justin Cosio", "Days", "PAUT Tech"),
+    ("Raafat Ghattas", "Days", "PAUT Tech"),
+    ("Michael Walker", "Nights", "PAUT Tech"),
+    ("Christopher Ennis", "Nights", "PAUT Tech"),
+    ("Christopher Roy", "Nights", "PAUT Tech"),
+    ("Kai Greenwood", "Days", "PAUT Asst"),
+]
+BEAUMONT_CLIENT, BEAUMONT_LOCATION = "Exxon/XOM", "Beaumont"
+BEAUMONT_START, BEAUMONT_END = "2027-03-27", "2027-05-19"
+
+
+def apply_beaumont_tar(conn: sqlite3.Connection) -> dict:
+    """Add the tentative Exxon Beaumont TAR assignments, once.
+
+    Recorded in data_loads, so restarts never duplicate them or restore deleted ones. Adds no
+    technicians: anyone not on the roster is skipped. An identical existing item is skipped.
+    """
+    conn.execute("CREATE TABLE IF NOT EXISTS data_loads (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
+    if conn.execute("SELECT 1 FROM data_loads WHERE name=?", (BEAUMONT_SOURCE,)).fetchone():
+        return {"added": 0, "skipped": 0, "already_applied": True}
+    if not conn.execute("SELECT COUNT(*) FROM technicians").fetchone()[0]:
+        return {"added": 0, "skipped": 0}
+    ts = now_iso()
+    conn.execute("INSERT INTO data_loads (name, applied_at) VALUES (?, ?)", (BEAUMONT_SOURCE, ts))
+    added = skipped = 0
+    for tech, shift, role in BEAUMONT_ASSIGNMENTS:
+        row = conn.execute("SELECT id FROM technicians WHERE name=? COLLATE NOCASE AND active=1", (tech,)).fetchone()
+        if row is None:
+            log.warning("Migration 7: %s not on the roster; Beaumont assignment skipped", tech)
+            skipped += 1
+            continue
+        exists = conn.execute(
+            """SELECT 1 FROM assignments WHERE technician_id=? AND lower(client)=lower(?) AND lower(location)=lower(?)
+               AND start_date=? AND end_date=?""",
+            (row["id"], BEAUMONT_CLIENT, BEAUMONT_LOCATION, BEAUMONT_START, BEAUMONT_END),
+        ).fetchone()
+        if exists:
+            skipped += 1
+            continue
+        conn.execute(
+            """INSERT INTO assignments (technician_id, client, location, start_date, end_date, shift, method, notes,
+                   source, created_by, updated_by, created_at, updated_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (row["id"], BEAUMONT_CLIENT, BEAUMONT_LOCATION, BEAUMONT_START, BEAUMONT_END, shift, "PAUT",
+             f"Tentative; {role}; Exxon Beaumont TAR", BEAUMONT_SOURCE, "system", "system", ts, ts),
+        )
+        added += 1
+        log.info("Migration 7: added tentative Exxon Beaumont TAR for %s (%s, %s)", tech, shift, role)
+    log.info("Migration 7: Exxon Beaumont TAR added %d assignments, skipped %d", added, skipped)
+    return {"added": added, "skipped": skipped}

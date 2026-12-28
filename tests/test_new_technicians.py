@@ -36,7 +36,7 @@ def test_existing_deployed_db_gets_new_technicians_once(settings):
     # existing technicians keep their ids; assignments and users untouched
     for name, t in before["techs"].items():
         assert after["techs"][name]["id"] == t["id"]
-    assert [a for a in after["assignments"] if a["source"] != "tar-q1-2027"] == before["assignments"]
+    assert [a for a in after["assignments"] if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")] == before["assignments"]
     chief_before = next(u for u in before["users"] if u["username"] == "chief")
     assert next(u for u in after["users"] if u["username"] == "chief") == chief_before
 

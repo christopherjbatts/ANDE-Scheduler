@@ -300,11 +300,21 @@ def remove_open_positions_migration(conn: sqlite3.Connection) -> None:
     remove_open_positions(conn)
 
 
+def beaumont_tar_migration(conn: sqlite3.Connection) -> None:
+    """Migration 7: tentative Exxon Beaumont TAR assignments (see app/tar_schedule.py).
+
+    Does nothing on an empty database; init_db applies it after the roster is seeded.
+    """
+    from .tar_schedule import apply_beaumont_tar
+    apply_beaumont_tar(conn)
+
+
 DATA_MIGRATIONS = [
     apply_cert_corrections,
     apply_tar_migration,
     remove_other_department_migration,
     remove_open_positions_migration,
+    beaumont_tar_migration,
 ]
 
 
@@ -403,6 +413,8 @@ def init_db(settings) -> None:
         seed_roster(conn)
         from .tar_schedule import apply_tar_schedule
         apply_tar_schedule(conn)  # idempotent; covers fresh installs where migration 4 saw an empty DB
+        from .tar_schedule import apply_beaumont_tar
+        apply_beaumont_tar(conn)  # idempotent; covers fresh installs where migration 7 saw an empty DB
         seed_users(conn, settings)
         conn.commit()
     finally:
