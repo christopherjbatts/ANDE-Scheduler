@@ -260,7 +260,7 @@ def test_exports(admin):
     assert sum(1 for c in row if c.value and "Exxon/XOM" in str(c.value)) >= 10
     r = admin.get("/api/export/backup.json")
     data = r.json()
-    assert len(data["tables"]["technicians"]) == 24 and len([a for a in data["tables"]["assignments"] if a["source"] != "tar-q1-2027"]) == 1
+    assert len(data["tables"]["technicians"]) == 20 and len([a for a in data["tables"]["assignments"] if a["source"] != "tar-q1-2027"]) == 1
     assert "password_hash" not in json.dumps(data)
 
 

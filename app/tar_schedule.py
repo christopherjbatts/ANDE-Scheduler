@@ -5,6 +5,9 @@ database (data migration 4). Existing assignments are never changed or removed, 
 item that is already on the schedule (same technician, client, site and dates) is skipped.
 
 Held back on purpose:
+* Garrett Fleming, James Logan Trent, Daniel Meadows and Hiedi Taylor: named on the TAR
+  roster but supplied by other departments. Chris asked (Dec 27, 2026) that they stay off
+  the ANDE roster. Migration 5 removes them from databases that already loaded them.
 * Tye Walton (Valero TAR, 11-29 Jan 2027, Tentative): Chris does not want Ty on the list (he does not report to Chris).
 * CITGO "PAUT Tech OPEN, Late Jan/Early Feb, 25 days" and "Dalton Chris Ennis, Late Jan/Early Feb, 20 days":
   Chris chose Jan 18, 2027 as the start; durations count Monday-Saturday with Sundays off
@@ -25,7 +28,7 @@ SOURCE = "tar-q1-2027"
 
 # People named on the TAR roster who are not yet on the ANDE roster.
 # Blank job class and no certifications: neither was provided.
-NEW_PEOPLE = ["Garrett Fleming", "James Logan Trent", "Daniel Meadows", "Christopher Roy", "Hiedi Taylor"]
+NEW_PEOPLE = ["Christopher Roy"]
 # Certifications Chris supplied for TAR roster additions (exact order). Others were not provided.
 NEW_PEOPLE_METHODS = {"Christopher Roy": ["UTSW", "AUTC", "PAUT"]}
 
@@ -39,16 +42,12 @@ TAR_ASSIGNMENTS = [
     ("Michael Walker", "Valero", "Port Arthur", "2027-01-11", "2027-01-29", "", "PAUT", "PAUT Tech; TAR"),
     ("Eric Hallberg", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14", "Days", "PAUT", "ISQ or Exxon PAUT"),
     ("Raafat Ghattas", "Exxon/XOM", "Baytown", "2027-01-18", "2027-02-14", "Nights", "PAUT", "ISQ or Exxon PAUT"),
-    ("Garrett Fleming", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Tech"),
     ("OPEN, PAUT Asst 1", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Asst; OPEN position"),
-    ("James Logan Trent", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Tech"),
     ("OPEN, PAUT Asst 2", "CITGO", "Lake Charles", "2027-01-18", "2027-02-20", "", "PAUT", "PAUT Asst; OPEN position"),
-    ("Daniel Meadows", "CITGO", "Lake Charles", "2027-01-18", "2027-01-30", "", "PAUT", "PAUT Tech; 12 days"),
     ("Justin Cosio", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "Days", "PAUT", "PAUT Tech"),
     # Chris confirmed the spelling "Kai Greenwood" (stored earlier as "Kia Greenwood")
     ("Kai Greenwood", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Asst"),
     ("Christopher Roy", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Tech"),
-    ("Hiedi Taylor", "CITGO", "Lake Charles", "2027-01-18", "2027-03-06", "", "PAUT", "PAUT Asst"),
     ("OPEN, PAUT Tech", "CITGO", "Lake Charles", "2027-01-18", "2027-02-15", "", "PAUT",
      "PAUT Tech; OPEN position; Late Jan/Early Feb; 25 days"),
     # "Dalton Chris Ennis" on the TAR roster -> existing Christopher Ennis (name kept as is)
@@ -169,3 +168,72 @@ def apply_tar_schedule(conn: sqlite3.Connection) -> dict:
         added += 1
     log.info("TAR schedule: added %d assignments, skipped %d", added, skipped)
     return {"added_assignments": added, "skipped": skipped}
+
+
+# Named on the Q1 2027 TAR roster but supplied by other departments. Chris asked that they
+# stay off the ANDE roster, together with the assignments imported for them.
+OTHER_DEPARTMENT_PEOPLE = ["Garrett Fleming", "James Logan Trent", "Daniel Meadows", "Hiedi Taylor"]
+_TAR_ADDED_NOTE = "Added from the Q1 2027 TAR roster."
+
+
+def _other_data(conn: sqlite3.Connection, row: sqlite3.Row) -> list[str]:
+    """Data on this technician that did not come from the TAR import."""
+    tid = row["id"]
+    found = []
+    if conn.execute("SELECT 1 FROM assignments WHERE technician_id=? LIMIT 1", (tid,)).fetchone():
+        found.append("assignments")
+    if conn.execute("SELECT 1 FROM certifications WHERE technician_id=? LIMIT 1", (tid,)).fetchone():
+        found.append("certifications")
+    if conn.execute("SELECT 1 FROM equipment WHERE technician_id=? LIMIT 1", (tid,)).fetchone():
+        found.append("equipment")
+    if conn.execute("SELECT 1 FROM equipment_events WHERE technician_id=? LIMIT 1", (tid,)).fetchone():
+        found.append("equipment history")
+    notes = (row["notes"] or "").strip()
+    if notes and notes != _TAR_ADDED_NOTE:
+        found.append("notes")
+    if (row["ande_notes"] or "").strip():
+        found.append("ANDE notes")
+    if (row["job_class"] or "").strip() or (row["secondary_job_class"] or "").strip():
+        found.append("job class")
+    methods = (row["methods"] or "").strip()
+    if methods not in ("", "[]"):
+        found.append("methods")
+    if row["offshore"] or row["ropes"] or row["equipment_comm_sent"] or row["equipment_list_confirmed"]:
+        found.append("roster flags")
+    return found
+
+
+def remove_other_department_people(conn: sqlite3.Connection) -> dict:
+    """Migration 5: take the other-department TAR personnel off the roster, once.
+
+    * Deletes only their assignments imported from the TAR roster (source 'tar-q1-2027'),
+      including pieces split off by a per-day edit, which keep that source.
+    * If nothing else is attached to the person, the roster row is deleted.
+    * If they have any other data (another assignment, certifications, equipment,
+      equipment history, or details entered on the roster row), that data is kept and
+      the person is deactivated instead, which is how the app removes someone from the
+      roster while keeping their history. They no longer appear on the schedule.
+    * Nobody else, and no user account or password, is changed.
+    """
+    removed, deactivated, assignments_removed = [], [], 0
+    ts = now_iso()
+    for name in OTHER_DEPARTMENT_PEOPLE:
+        row = conn.execute("SELECT * FROM technicians WHERE name = ? COLLATE NOCASE", (name,)).fetchone()
+        if row is None:
+            continue
+        tid = row["id"]
+        n = conn.execute(
+            "DELETE FROM assignments WHERE technician_id=? AND source=?", (tid, SOURCE)
+        ).rowcount
+        assignments_removed += n
+        extra = _other_data(conn, row)
+        if extra:
+            conn.execute("UPDATE technicians SET active=0, updated_at=? WHERE id=?", (ts, tid))
+            deactivated.append(name)
+            log.info("Migration 5: removed %d TAR assignment(s) for %s and deactivated them; kept other data: %s",
+                     n, name, ", ".join(extra))
+        else:
+            conn.execute("DELETE FROM technicians WHERE id=?", (tid,))
+            removed.append(name)
+            log.info("Migration 5: removed %s and %d TAR assignment(s)", name, n)
+    return {"removed": removed, "deactivated": deactivated, "assignments_removed": assignments_removed}

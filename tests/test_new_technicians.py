@@ -15,7 +15,7 @@ def test_fresh_install_includes_new_technicians_at_end(admin):
         assert by[name]["methods"] == methods
         assert by[name]["cert_types"] == sorted(methods)
         assert by[name]["job_class"] == "" and by[name]["job_class_display"] == ""
-    assert len(techs) == 24  # 16 roster + 5 TAR people + 3 OPEN positions
+    assert len(techs) == 20  # 16 roster + Christopher Roy + 3 OPEN positions
     meta = admin.get("/api/meta").json()
     assert "AUTC Asst." in meta["methods"] and "AUTC Asst." in meta["cert_types"]
 

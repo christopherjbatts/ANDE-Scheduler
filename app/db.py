@@ -282,7 +282,16 @@ def apply_tar_migration(conn: sqlite3.Connection) -> None:
     apply_tar_schedule(conn)
 
 
-DATA_MIGRATIONS = [apply_cert_corrections, apply_tar_migration]
+def remove_other_department_migration(conn: sqlite3.Connection) -> None:
+    """Migration 5: remove TAR personnel supplied by other departments (see app/tar_schedule.py).
+
+    Runs once. Fresh installs never add these people, so this finds nothing there.
+    """
+    from .tar_schedule import remove_other_department_people
+    remove_other_department_people(conn)
+
+
+DATA_MIGRATIONS = [apply_cert_corrections, apply_tar_migration, remove_other_department_migration]
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict | None:

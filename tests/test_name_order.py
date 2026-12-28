@@ -7,11 +7,11 @@ from openpyxl import load_workbook
 from app.services.names import display_name, name_sort_key, same_person_key
 
 EXPECTED = [
-    "Alekszity, Marko", "Brittain, Amine", "Cosio, Justin", "Ennis, Christopher", "Fleming, Garrett",
-    "Ghattas, Raafat", "Greenwood, Kai", "Hallberg, Eric", "Meadows, Daniel", "Nguyen, Giang",
+    "Alekszity, Marko", "Brittain, Amine", "Cosio, Justin", "Ennis, Christopher",
+    "Ghattas, Raafat", "Greenwood, Kai", "Hallberg, Eric", "Nguyen, Giang",
     "OPEN, PAUT Asst 1", "OPEN, PAUT Asst 2", "OPEN, PAUT Tech", "Rojas, Marco", "Roy, Christopher", "Scanlin, Eric",
-    "Silva, Flavio", "Silva, Rodrigo", "Tankersly, Randy", "Taylor, Hiedi", "Ton, Yong",
-    "Trent, James Logan", "Walker, Michael", "Ward, Nabil",
+    "Silva, Flavio", "Silva, Rodrigo", "Tankersly, Randy", "Ton, Yong",
+    "Walker, Michael", "Ward, Nabil",
 ]
 
 
@@ -28,7 +28,7 @@ def test_display_name_rules():
 def test_roster_sorted_by_last_name_and_stored_names_kept(admin):
     techs = admin.get("/api/technicians").json()
     assert [t["display_name"] for t in techs] == EXPECTED
-    assert len([t for t in techs if not t["name"].startswith("OPEN,")]) == 21
+    assert len([t for t in techs if not t["name"].startswith("OPEN,")]) == 17
     by = {t["name"]: t for t in techs}
     # stored names are still "First Last"
     assert "Marko Alekszity" in by and by["Marko Alekszity"]["display_name"] == "Alekszity, Marko"
