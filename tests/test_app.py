@@ -101,7 +101,7 @@ def test_last_admin_protected(admin):
 # ---------------------------------------------------------------- roster / weeks
 def test_roster_seeded(admin):
     techs = admin.get("/api/technicians").json()
-    assert [t["name"] for t in techs] == ROSTER
+    assert sorted(t["name"] for t in techs) == sorted(ROSTER)  # listed alphabetically by last name
     by = {t["name"]: t for t in techs}
     r = by["Raafat Ghattas"]
     assert r["job_class"] == "435" and r["secondary_job_class"] == "470" and r["dual_class"]
@@ -247,7 +247,7 @@ def test_exports(admin):
     new_assignment(admin, tid, "2026-01-05", "2026-01-14", "Exxon/XOM", location="Baytown")
     r = admin.get("/api/export/assignments.csv")
     assert r.status_code == 200 and "text/csv" in r.headers["content-type"]
-    assert "Raafat Ghattas" in r.text and "Exxon/XOM" in r.text
+    assert "Ghattas, Raafat" in r.text and "Exxon/XOM" in r.text
     r = admin.get("/api/export/schedule.xlsx")
     assert r.status_code == 200
     wb = load_workbook(io.BytesIO(r.content))
@@ -255,7 +255,7 @@ def test_exports(admin):
     ws = wb["Call-Out Schedule"]
     header = [c.value for c in ws[4]]
     assert header.count("END OF WEEK") == 55
-    row = next(r for r in ws.iter_rows(min_row=5) if r[0].value == "Raafat Ghattas")
+    row = next(r for r in ws.iter_rows(min_row=5) if r[0].value == "Ghattas, Raafat")
     assert row[1].value == "435 / 470"
     assert sum(1 for c in row if c.value and "Exxon/XOM" in str(c.value)) == 10
     r = admin.get("/api/export/backup.json")

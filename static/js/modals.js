@@ -1,7 +1,7 @@
 // Generic modal / toast helpers + the assignment add/edit/detail dialogs.
 import { api } from './api.js';
 import { canEdit, loadSchedule, state } from './state.js';
-import { addDays, clientStyle, dow, esc, fmtDate, fmtRange, formToObject, h, options, parseISO, techById, techLabel } from './util.js';
+import { addDays, clientStyle, dow, esc, fmtDate, fmtRange, formToObject, h, options, parseISO, formatName, techById, techLabel, techName } from './util.js';
 
 const root = () => document.getElementById('modal-root');
 
@@ -125,7 +125,7 @@ export function openAssignmentModal(existing = null, defaults = {}) {
         method: [...body.querySelectorAll('[data-method]:checked')].map((x) => x.value).join('/') };
       const res = existing ? await api.put(`/api/assignments/${existing.id}`, payload) : await api.post('/api/assignments', payload);
       await loadSchedule();
-      if (res.conflicts?.length) toast(`Saved – ⚠ ${techById(payload.technician_id)?.name} is double-booked (${res.conflicts.length}).`, true, 5000);
+      if (res.conflicts?.length) toast(`Saved – ⚠ ${techName(techById(payload.technician_id))} is double-booked (${res.conflicts.length}).`, true, 5000);
       else toast(existing ? 'Assignment updated.' : 'Assignment added.');
     },
   });
@@ -134,7 +134,7 @@ export function openAssignmentModal(existing = null, defaults = {}) {
 }
 
 export async function deleteAssignment(a) {
-  if (!(await confirmDialog(`Delete ${a.client} for ${techById(a.technician_id)?.name || ''} (${fmtRange(a.start_date, a.end_date)})?`))) return false;
+  if (!(await confirmDialog(`Delete ${a.client} for ${techName(techById(a.technician_id))} (${fmtRange(a.start_date, a.end_date)})?`))) return false;
   await api.del(`/api/assignments/${a.id}`);
   await loadSchedule();
   toast('Assignment deleted.');
@@ -145,7 +145,7 @@ export function assignmentDetailHtml(a) {
   const t = techById(a.technician_id);
   const conflicts = state.conflicts.filter((c) => c.a_id === a.id || c.b_id === a.id);
   return `<dl class="detail">
-    <dt>Technician</dt><dd>${esc(t?.name || a.technician_name)}${String(t?.job_class_display || '').trim() ? ` <span class="muted">(${esc(t.job_class_display)})</span>` : ''}</dd>
+    <dt>Technician</dt><dd>${esc(t ? techName(t) : formatName(a.technician_name))}${String(t?.job_class_display || '').trim() ? ` <span class="muted">(${esc(t.job_class_display)})</span>` : ''}</dd>
     <dt>Client</dt><dd>${esc(a.client)}</dd>
     <dt>Location</dt><dd>${esc(a.location || '—')}</dd>
     <dt>Dates</dt><dd>${esc(fmtDate(a.start_date))} → ${esc(fmtDate(a.end_date))}</dd>
@@ -169,7 +169,7 @@ export function openAssignmentDetail(a, ctx = {}) {
       html += `<div class="infobox" style="margin-top:10px">This task runs ${esc(fmtRange(a.start_date, a.end_date))}.
         You can change or clear <b>${esc(fmtDate(day))}</b> only; the other days stay as they are.</div>`;
       actions.push({ label: `Clear ${dow(day)} only`, cls: 'danger', onClick: async ({ close }) => {
-        if (!(await confirmDialog(`Clear ${a.client} for ${techById(a.technician_id)?.name || ''} on ${fmtDate(day)} only? The other days of this assignment stay unchanged.`, { okLabel: 'Clear day' }))) return false;
+        if (!(await confirmDialog(`Clear ${a.client} for ${techName(techById(a.technician_id))} on ${fmtDate(day)} only? The other days of this assignment stay unchanged.`, { okLabel: 'Clear day' }))) return false;
         await api.post(`/api/assignments/${a.id}/day`, { day, action: 'clear' });
         await loadSchedule();
         toast(`Cleared ${fmtDate(day)}.`);
@@ -229,7 +229,7 @@ export function openDayEditModal(a, day) {
           method: [...body.querySelectorAll('[data-method]:checked')].map((x) => x.value).join('/'), notes: f.notes || '' };
         const res = await api.post(`/api/assignments/${a.id}/day`, { day, action: 'replace', assignment });
         await loadSchedule();
-        if (res.conflicts?.length) toast(`Saved – ⚠ ${techById(assignment.technician_id)?.name} is double-booked (${res.conflicts.length}).`, true, 5000);
+        if (res.conflicts?.length) toast(`Saved – ⚠ ${techName(techById(assignment.technician_id))} is double-booked (${res.conflicts.length}).`, true, 5000);
         else toast(`Updated ${fmtDate(day)} only.`);
       },
     }],

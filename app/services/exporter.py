@@ -6,6 +6,7 @@ import io
 from datetime import date
 
 from ..config import CLIENTS, DEFAULT_CLIENT_COLOR
+from .names import display_name, name_sort_key
 from .weeks import build_weeks
 
 ASSIGNMENT_COLS = ["id", "technician", "job_class", "client", "location", "start_date", "end_date",
@@ -17,8 +18,12 @@ BACKUP_TABLES = ["technicians", "assignments", "certifications", "equipment", "e
 def fetch_assignments(conn) -> list[dict]:
     rows = conn.execute(
         """SELECT a.*, t.name AS technician, t.job_class AS job_class FROM assignments a
-           JOIN technicians t ON t.id = a.technician_id ORDER BY t.sort_order, a.start_date""").fetchall()
-    return [dict(r) for r in rows]
+           JOIN technicians t ON t.id = a.technician_id""").fetchall()
+    out = [dict(r) for r in rows]
+    out.sort(key=lambda a: (name_sort_key(a["technician"]), a["start_date"]))
+    for a in out:
+        a["technician"] = display_name(a["technician"])
+    return out
 
 
 def assignments_csv(conn) -> str:
@@ -50,7 +55,8 @@ def schedule_xlsx(conn) -> bytes:
     eow_fill = PatternFill("solid", fgColor="1B1B1B")
     wrap = Alignment(wrap_text=True, vertical="top")
 
-    techs = [dict(r) for r in conn.execute("SELECT * FROM technicians WHERE active=1 ORDER BY sort_order, name")]
+    techs = [dict(r) for r in conn.execute("SELECT * FROM technicians WHERE active=1")]
+    techs.sort(key=lambda t: (name_sort_key(t["name"]), t["id"]))
     assigns = fetch_assignments(conn)
     weeks = build_weeks()
     wb = Workbook()
@@ -94,7 +100,7 @@ def schedule_xlsx(conn) -> bytes:
     for i, t in enumerate(techs):
         r = 5 + i
         row_of[t["id"]] = r
-        ws.cell(row=r, column=1, value=t["name"]).font = Font(bold=True)
+        ws.cell(row=r, column=1, value=display_name(t["name"])).font = Font(bold=True)
         jc = " / ".join(x for x in (t["job_class"], t["secondary_job_class"]) if x)
         ws.cell(row=r, column=2, value=jc)
     for a in assigns:
@@ -125,17 +131,19 @@ def schedule_xlsx(conn) -> bytes:
     ws3 = wb.create_sheet("Certifications")
     ws3.append(["technician", "job_class", "cert_type", "level", "cert_number", "issuer", "issue_date",
                 "expiration_date", "training_status", "notes"])
-    for r in conn.execute("""SELECT t.name, t.job_class, t.secondary_job_class, c.* FROM certifications c
-                             JOIN technicians t ON t.id=c.technician_id ORDER BY t.sort_order, c.cert_type"""):
+    cert_rows = [dict(r) for r in conn.execute("""SELECT t.name, t.job_class, t.secondary_job_class, c.* FROM certifications c
+                             JOIN technicians t ON t.id=c.technician_id""")]
+    cert_rows.sort(key=lambda r: (name_sort_key(r["name"]), r["cert_type"] or ""))
+    for r in cert_rows:
         jc = "/".join(x for x in (r["job_class"], r["secondary_job_class"]) if x)
-        ws3.append([r["name"], jc, r["cert_type"], r["level"], r["cert_number"], r["issuer"], r["issue_date"],
+        ws3.append([display_name(r["name"]), jc, r["cert_type"], r["level"], r["cert_number"], r["issuer"], r["issue_date"],
                     r["expiration_date"], r["training_status"], r["notes"]])
     ws4 = wb.create_sheet("Equipment")
     ws4.append(["asset_id", "name", "category", "serial_number", "status", "assigned_to", "checkout_date",
                 "calibration_due", "notes"])
     for r in conn.execute("""SELECT e.*, t.name AS tech FROM equipment e LEFT JOIN technicians t
                              ON t.id=e.technician_id ORDER BY e.category, e.asset_id"""):
-        ws4.append([r["asset_id"], r["name"], r["category"], r["serial_number"], r["status"], r["tech"],
+        ws4.append([r["asset_id"], r["name"], r["category"], r["serial_number"], r["status"], display_name(r["tech"]) if r["tech"] else r["tech"],
                     r["checkout_date"], r["calibration_due"], r["notes"]])
     for sheet in (ws2, ws3, ws4):
         for c in sheet[1]:

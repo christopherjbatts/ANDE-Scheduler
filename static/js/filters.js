@@ -2,7 +2,7 @@
 //  * Client filter        -> assignment level (non-matching chips are dimmed; techs without matches hidden if "hide empty")
 //  * Method / cert / field-> technician level (qualification from roster methods + certification records)
 import { emit, state } from './state.js';
-import { clientStyle, esc } from './util.js';
+import { clientStyle, esc, formatName } from './util.js';
 
 const OFFSHORE_ROPES = [
   ['any', 'Any'], ['offshore', 'Offshore qualified'], ['ropes', 'Rope access qualified'],
@@ -31,7 +31,7 @@ function techQuals(t) {
 
 export function techVisible(t) {
   const f = state.filters;
-  if (f.search && !t.name.toLowerCase().includes(f.search.toLowerCase())) return false;
+  if (f.search && !`${t.name} ${t.display_name || formatName(t.name)}`.toLowerCase().includes(f.search.toLowerCase())) return false;
   const q = techQuals(t);
   if (f.methods.size && ![...f.methods].some((m) => q.has(m.toUpperCase()) ||
       state.assignments.some((a) => a.technician_id === t.id && a.method.toUpperCase().split('/').includes(m.toUpperCase())))) return false;

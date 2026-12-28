@@ -56,7 +56,33 @@ export function techSubtitle(t) {
  *  (so a blank job class never shows as empty parentheses). */
 export function techLabel(t) {
   const jc = String(t?.job_class_display ?? '').trim();
-  return jc ? `${t.name} (${jc})` : String(t?.name ?? '');
+  const nm = techName(t);
+  return jc ? `${nm} (${jc})` : nm;
+}
+
+/** Split a stored name into [last, first]. "Last, First" is kept as entered; "First Last" uses the last word as the surname. */
+export function splitName(name) {
+  const raw = String(name ?? '').trim().replace(/\s+/g, ' ');
+  if (!raw) return ['', ''];
+  if (raw.includes(',')) {
+    const i = raw.indexOf(',');
+    return [raw.slice(0, i).trim(), raw.slice(i + 1).trim().replace(/\s+/g, ' ')];
+  }
+  const parts = raw.split(' ');
+  if (parts.length === 1) return [parts[0], ''];
+  return [parts[parts.length - 1], parts.slice(0, -1).join(' ')];
+}
+
+/** Display form of a technician name: last name first, e.g. "Alekszity, Marko". */
+export function formatName(name) {
+  const [last, first] = splitName(name);
+  return last && first ? `${last}, ${first}` : (last || first);
+}
+
+/** Display name for a technician record (prefers the server-provided display_name). */
+export function techName(t) {
+  if (!t) return '';
+  return t.display_name || formatName(t.name);
 }
 
 export function techById(id) { return state.techs.find((t) => t.id === Number(id)); }

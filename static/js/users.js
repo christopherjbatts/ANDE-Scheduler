@@ -2,7 +2,7 @@
 import { api } from './api.js';
 import { loadSchedule, loadTechs, state } from './state.js';
 import { confirmDialog, openModal, toast } from './modals.js';
-import { esc, formToObject, h, options } from './util.js';
+import { esc, formatName, formToObject, h, options } from './util.js';
 
 export async function renderUsers() {
   const el = document.getElementById('view-users');
@@ -101,6 +101,6 @@ function importSummary(r) {
     ${r.warnings.length ? `<div class="warnbox">${r.warnings.map(esc).join('<br>')}</div>` : ''}
     ${r.unmatched_names.length ? `<p class="small muted">Names not on the 14-person roster (skipped): ${esc(r.unmatched_names.join(', '))}</p>` : ''}
     ${prev.length ? `<div class="table-scroll section-gap" style="max-height:300px;overflow:auto"><table class="data"><thead><tr><th>Tech</th><th>Client</th>
-      <th>Location</th><th>Dates</th><th>Shift</th><th>Method</th></tr></thead><tbody>${prev.map((a) => `<tr><td>${esc(a.technician)}</td><td>${esc(a.client)}</td>
+      <th>Location</th><th>Dates</th><th>Shift</th><th>Method</th></tr></thead><tbody>${prev.map((a) => `<tr><td>${esc(formatName(a.technician))}</td><td>${esc(a.client)}</td>
       <td>${esc(a.location)}</td><td>${esc(a.start_date)} → ${esc(a.end_date)}</td><td>${esc(a.shift)}</td><td>${esc(a.method)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 }

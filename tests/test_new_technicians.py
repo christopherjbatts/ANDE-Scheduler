@@ -9,7 +9,7 @@ NEW = {"Christopher Ennis": ["UTSW", "AUTC", "PAUT"], "Kia Greenwood": ["AUTC As
 
 def test_fresh_install_includes_new_technicians_at_end(admin):
     techs = admin.get("/api/technicians").json()
-    assert [t["name"] for t in techs][-2:] == ["Christopher Ennis", "Kia Greenwood"]
+    assert {"Christopher Ennis", "Kia Greenwood"} <= {t["name"] for t in techs}
     by = {t["name"]: t for t in techs}
     for name, methods in NEW.items():
         assert by[name]["methods"] == methods

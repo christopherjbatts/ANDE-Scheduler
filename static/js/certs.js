@@ -2,7 +2,7 @@
 import { api } from './api.js';
 import { canEdit, isAdmin, loadTechs, state } from './state.js';
 import { confirmDialog, openModal, toast } from './modals.js';
-import { esc, fmtDate, formToObject, h, options, techById } from './util.js';
+import { esc, fmtDate, formToObject, h, options, techById, techName } from './util.js';
 
 let selected = null;
 let teamFilter = 'all';
@@ -21,7 +21,7 @@ export function renderCerts() {
   if (!selected || !techById(selected)) selected = state.techs[0]?.id ?? null;
   const list = state.techs.map((t) => {
     const c = counts(t);
-    return `<button data-tech="${t.id}" class="${t.id === selected ? 'active' : ''}"><span class="nm">${esc(t.name)}</span>
+    return `<button data-tech="${t.id}" class="${t.id === selected ? 'active' : ''}"><span class="nm">${esc(techName(t))}</span>
       ${c.expired ? `<span class="badge expired">${c.expired}</span>` : ''}${c.expiring ? `<span class="badge expiring">${c.expiring}</span>` : ''}
       ${t.job_class_display ? `<span class="muted small">${esc(t.job_class_display)}</span>` : ''}</button>`;
   }).join('');
@@ -51,7 +51,7 @@ function renderDetail() {
       <td class="small">${esc(c.notes || '')}</td>
       <td>${ed ? `<button class="btn small" data-edit="${c.id}">Edit</button> <button class="btn small danger" data-del="${c.id}">✕</button>` : ''}</td></tr>`).join('');
   box.innerHTML = `<div class="card">
-    <div class="row"><h3 style="margin:0;font-size:18px">${esc(t.name)}</h3>
+    <div class="row"><h3 style="margin:0;font-size:18px">${esc(techName(t))}</h3>
       ${t.job_class_display ? `<span class="tag navy">Job class ${esc(t.job_class_display)}</span>` : ''}${t.dual_class ? '<span class="tag red">Dual class</span>' : ''}
       ${t.offshore ? '<span class="tag">Offshore</span>' : ''}${t.ropes ? '<span class="tag">Ropes</span>' : ''}
       <span class="spacer"></span>${ed ? '<button class="btn small" data-edit-tech>Edit profile</button>' : ''}
@@ -86,14 +86,14 @@ function renderDetail() {
   box.querySelector('[data-add-cert]')?.addEventListener('click', () => openCertModal(null, t.id));
   box.querySelector('[data-edit-tech]')?.addEventListener('click', () => openTechModal(t));
   box.querySelector('[data-deact]')?.addEventListener('click', async () => {
-    if (!(await confirmDialog(`Deactivate ${t.name}? They will be hidden from the schedule (history is kept) and their equipment returned.`, { okLabel: 'Deactivate' }))) return;
+    if (!(await confirmDialog(`Deactivate ${techName(t)}? They will be hidden from the schedule (history is kept) and their equipment returned.`, { okLabel: 'Deactivate' }))) return;
     await api.del(`/api/technicians/${t.id}`); selected = null; await loadTechs(); toast('Technician deactivated.');
   });
   box.querySelectorAll('[data-edit]').forEach((b) => { b.onclick = () => openCertModal(t.certifications.find((c) => c.id === Number(b.dataset.edit)), t.id); });
   box.querySelectorAll('[data-del]').forEach((b) => {
     b.onclick = async () => {
       const c = t.certifications.find((x) => x.id === Number(b.dataset.del));
-      if (!(await confirmDialog(`Delete ${c.cert_type} for ${t.name}?`))) return;
+      if (!(await confirmDialog(`Delete ${c.cert_type} for ${techName(t)}?`))) return;
       await api.del(`/api/certifications/${c.id}`); await loadTechs(); toast('Certification deleted.');
     };
   });
@@ -101,7 +101,7 @@ function renderDetail() {
 
 function renderTeam() {
   const el = document.getElementById('team-certs');
-  const all = state.techs.flatMap((t) => t.certifications.map((c) => ({ ...c, tech: t.name })));
+  const all = state.techs.flatMap((t) => t.certifications.map((c) => ({ ...c, tech: techName(t) })));
   const rows = all.filter((c) => teamFilter === 'all' || c.status === teamFilter)
     .sort((a, b) => (a.expiration_date || '9999').localeCompare(b.expiration_date || '9999'));
   const n = (s) => all.filter((c) => c.status === s).length;
@@ -128,7 +128,7 @@ function openCertModal(c, techId) {
       <label class="field full">Training status<select name="training_status">${options(m.training_statuses, v.training_status, { blank: '—' })}</select></label>
       <label class="field full">Notes<textarea name="notes">${esc(v.notes)}</textarea></label></form>`);
   openModal({
-    title: c ? `Edit ${c.cert_type}` : `Add certification – ${techById(techId)?.name}`, body,
+    title: c ? `Edit ${c.cert_type}` : `Add certification – ${techName(techById(techId))}`, body,
     actions: [{ label: 'Cancel' }, {
       label: 'Save', cls: 'primary', onClick: async () => {
         if (!body.reportValidity()) return false;
@@ -153,7 +153,7 @@ function openTechModal(t) {
       <label class="field">Sort order<input type="number" name="sort_order" value="${v.sort_order ?? ''}"></label>
       <label class="field full">Profile notes<textarea name="notes">${esc(v.notes)}</textarea></label></form>`);
   openModal({
-    title: t ? `Edit ${t.name}` : 'Add technician', body,
+    title: t ? `Edit ${techName(t)}` : 'Add technician', body,
     actions: [{ label: 'Cancel' }, {
       label: 'Save', cls: 'primary', onClick: async () => {
         if (!body.reportValidity()) return false;

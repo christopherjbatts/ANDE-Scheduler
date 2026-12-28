@@ -70,17 +70,17 @@ def test_exports_have_blank_not_placeholder_job_class(admin):
                                                  "start_date": "2026-03-02", "end_date": "2026-03-03"})
         assert r.status_code == 201, r.text
     rows = list(csv.DictReader(io.StringIO(admin.get("/api/export/assignments.csv").text)))
-    mine = [r for r in rows if r["technician"] in NEW]
+    mine = [r for r in rows if r["technician"] in ("Ennis, Christopher", "Greenwood, Kia")]
     assert len(mine) == 2 and all(r["job_class"] == "" for r in mine)
     wb = load_workbook(io.BytesIO(admin.get("/api/export/schedule.xlsx").content))
     ws = wb["Call-Out Schedule"]
     seen = {}
     for row in ws.iter_rows(min_row=5):
-        if row[0].value in NEW:
+        if row[0].value in ("Ennis, Christopher", "Greenwood, Kia"):
             seen[row[0].value] = row[1].value
-    assert set(seen) == set(NEW) and all(v in (None, "") for v in seen.values())
+    assert set(seen) == {"Ennis, Christopher", "Greenwood, Kia"} and all(v in (None, "") for v in seen.values())
     certs = wb["Certifications"]
-    cert_rows = [r for r in certs.iter_rows(min_row=2, values_only=True) if r[0] in NEW]
+    cert_rows = [r for r in certs.iter_rows(min_row=2, values_only=True) if r[0] in ("Ennis, Christopher", "Greenwood, Kia")]
     assert cert_rows and all(r[1] in (None, "") for r in cert_rows)
 
 
@@ -98,11 +98,11 @@ def test_tech_label_omits_empty_parentheses():
     script = """
       import { techLabel } from '%s';
       const cases = [
-        [{ name: 'Christopher Ennis', job_class_display: '' }, 'Christopher Ennis'],
-        [{ name: 'Kia Greenwood', job_class_display: '' }, 'Kia Greenwood'],
-        [{ name: 'Kia Greenwood' }, 'Kia Greenwood'],
-        [{ name: 'Flavio Silva', job_class_display: '435' }, 'Flavio Silva (435)'],
-        [{ name: 'Raafat Ghattas', job_class_display: '435 / 470' }, 'Raafat Ghattas (435 / 470)'],
+        [{ name: 'Christopher Ennis', job_class_display: '' }, 'Ennis, Christopher'],
+        [{ name: 'Kia Greenwood', job_class_display: '' }, 'Greenwood, Kia'],
+        [{ name: 'Kia Greenwood' }, 'Greenwood, Kia'],
+        [{ name: 'Flavio Silva', job_class_display: '435' }, 'Silva, Flavio (435)'],
+        [{ name: 'Raafat Ghattas', job_class_display: '435 / 470' }, 'Ghattas, Raafat (435 / 470)'],
       ];
       for (const [t, want] of cases) {
         const got = techLabel(t);

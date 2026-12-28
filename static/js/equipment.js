@@ -2,7 +2,7 @@
 import { api } from './api.js';
 import { canEdit, loadTechs, state } from './state.js';
 import { confirmDialog, openModal, toast } from './modals.js';
-import { esc, fmtDate, formToObject, h, options, todayISO } from './util.js';
+import { esc, fmtDate, formatName, formToObject, h, options, techName, todayISO } from './util.js';
 
 let items = [];
 const f = { q: '', category: '', status: '', technician_id: '' };
@@ -17,11 +17,11 @@ export async function renderEquipment() {
   await loadEquipment();
   const m = state.meta;
   const ed = canEdit();
-  const techOpts = state.techs.map((t) => [t.id, t.name]);
+  const techOpts = state.techs.map((t) => [t.id, techName(t)]);
   const rows = items.map((e) => `<tr>
       <td><b>${esc(e.asset_id)}</b></td><td>${esc(e.name)}</td><td>${esc(e.category)}</td><td>${esc(e.serial_number || '—')}</td>
       <td><span class="badge ${esc(e.status)}">${esc(e.status)}</span></td>
-      <td>${esc(e.technician_name || '—')}</td><td>${esc(e.checkout_date ? fmtDate(e.checkout_date) : '—')}</td>
+      <td>${esc(e.technician_name ? formatName(e.technician_name) : '—')}</td><td>${esc(e.checkout_date ? fmtDate(e.checkout_date) : '—')}</td>
       <td>${esc(e.calibration_due ? fmtDate(e.calibration_due) : '—')}${e.calibration_due && e.calibration_due < todayISO() ? ' <span class="badge expired">Due</span>' : ''}</td>
       <td class="small">${esc(e.notes || '')}</td>
       <td style="white-space:nowrap">${ed ? `${e.technician_id ? `<button class="btn small" data-return="${e.id}">Return</button>` : `<button class="btn small" data-assign="${e.id}">Assign</button>`}
@@ -41,7 +41,7 @@ export async function renderEquipment() {
         <tbody>${rows || `<tr><td colspan="10"><div class="empty-state">No equipment ${Object.values(f).some(Boolean) ? 'matches these filters' : 'recorded yet – add AUT/TOFD/Navi kits, OmniScan units, wedges and calibration blocks'}.</div></td></tr>`}</tbody></table></div>
     </div>
     <div class="card section-gap"><h3>Who has what</h3>
-      ${holders.length ? `<div class="kit-cards">${holders.map(({ t, kits }) => `<div class="card"><h4>${esc(t.name)}</h4>
+      ${holders.length ? `<div class="kit-cards">${holders.map(({ t, kits }) => `<div class="card"><h4>${esc(techName(t))}</h4>
         ${kits.map((k) => `<div class="small">• <b>${esc(k.asset_id)}</b> ${esc(k.name)} <span class="muted">(${esc(k.category)})</span></div>`).join('')}</div>`).join('')}</div>`
         : '<div class="muted">No equipment is currently assigned to a technician.</div>'}</div>`;
 
@@ -78,12 +78,12 @@ function openEquipModal(e) {
       <label class="field full">Name / description<input type="text" name="name" value="${esc(v.name)}" required placeholder="e.g. OmniScan X3 64:128" ${dis}></label>
       <label class="field">Serial #<input type="text" name="serial_number" value="${esc(v.serial_number)}" ${dis}></label>
       <label class="field">Status<select name="status" ${dis}>${options(m.equipment_statuses, v.status)}</select></label>
-      <label class="field">Assigned technician<select name="technician_id" ${dis}>${options(state.techs.map((t) => [t.id, t.name]), v.technician_id, { blank: '— none —' })}</select></label>
+      <label class="field">Assigned technician<select name="technician_id" ${dis}>${options(state.techs.map((t) => [t.id, techName(t)]), v.technician_id, { blank: '— none —' })}</select></label>
       <label class="field">Checkout date<input type="date" name="checkout_date" value="${esc(v.checkout_date || '')}" ${dis}></label>
       <label class="field">Calibration due<input type="date" name="calibration_due" value="${esc(v.calibration_due || '')}" ${dis}></label>
       <label class="field full">Notes<textarea name="notes" ${dis}>${esc(v.notes)}</textarea></label></form>
       ${e?.history?.length ? `<h4 style="margin:14px 0 6px;color:var(--navy)">History</h4><div class="small" style="max-height:160px;overflow:auto">
-        ${e.history.map((x) => `<div>${esc(x.at.replace('T', ' ').slice(0, 16))} UTC · <b>${esc(x.action)}</b> ${esc(x.technician_name)} ${esc(x.detail)} <span class="muted">(${esc(x.username)})</span></div>`).join('')}</div>` : ''}</div>`);
+        ${e.history.map((x) => `<div>${esc(x.at.replace('T', ' ').slice(0, 16))} UTC · <b>${esc(x.action)}</b> ${esc(formatName(x.technician_name))} ${esc(x.detail)} <span class="muted">(${esc(x.username)})</span></div>`).join('')}</div>` : ''}</div>`);
   const form = body.querySelector('form');
   openModal({
     title: e ? `${e.asset_id} – ${e.name}` : 'Add equipment', body,
@@ -101,7 +101,7 @@ function openEquipModal(e) {
 
 function openAssign(e) {
   const body = h(`<form class="form-grid">
-      <label class="field full">Technician<select name="technician_id" required>${options(state.techs.map((t) => [t.id, t.name]), '', { blank: 'Select…' })}</select></label>
+      <label class="field full">Technician<select name="technician_id" required>${options(state.techs.map((t) => [t.id, techName(t)]), '', { blank: 'Select…' })}</select></label>
       <label class="field">Checkout date<input type="date" name="checkout_date" value="${todayISO()}"></label>
       <label class="field full">Note<input type="text" name="note" placeholder="Job, shipping info…"></label></form>`);
   openModal({
@@ -119,7 +119,7 @@ function openAssign(e) {
 
 function openReturn(e) {
   const body = h(`<form class="form-grid">
-      <p class="full">Return <b>${esc(e.asset_id)}</b> from <b>${esc(e.technician_name)}</b>.</p>
+      <p class="full">Return <b>${esc(e.asset_id)}</b> from <b>${esc(formatName(e.technician_name))}</b>.</p>
       <label class="field">Status after return<select name="status">${options(['Available', 'Calibration', 'Repair'], 'Available')}</select></label>
       <label class="field full">Note / condition<input type="text" name="note"></label></form>`);
   openModal({

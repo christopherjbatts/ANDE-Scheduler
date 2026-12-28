@@ -8,6 +8,7 @@ from ..auth import require_admin, require_auth, require_editor
 from ..config import EXPIRING_SOON_DAYS
 from ..db import audit, now_iso, row_to_dict
 from ..deps import get_conn
+from ..services.names import display_name, name_sort_key, same_person_key
 
 router = APIRouter(prefix="/api/technicians", tags=["technicians"])
 
@@ -40,8 +41,10 @@ def cert_status(expiration: str | None, today: date | None = None) -> str:
 
 
 def load_technicians(conn, include_inactive=False) -> list[dict]:
-    q = "SELECT * FROM technicians" + ("" if include_inactive else " WHERE active=1") + " ORDER BY sort_order, name"
+    q = "SELECT * FROM technicians" + ("" if include_inactive else " WHERE active=1")
     techs = [row_to_dict(r) for r in conn.execute(q)]
+    # Alphabetical by last name (then first name), regardless of stored sort_order.
+    techs.sort(key=lambda t: (name_sort_key(t["name"]), t["id"]))
     certs = {}
     for c in conn.execute("SELECT * FROM certifications ORDER BY cert_type"):
         d = dict(c)
@@ -56,6 +59,7 @@ def load_technicians(conn, include_inactive=False) -> list[dict]:
         t["equipment"] = equip.get(t["id"], [])
         t["job_class_display"] = " / ".join(x for x in (t["job_class"], t["secondary_job_class"]) if x)
         t["dual_class"] = bool(t["secondary_job_class"])
+        t["display_name"] = display_name(t["name"])
     return techs
 
 
@@ -72,9 +76,18 @@ def get_tech(tech_id: int, user=Depends(require_auth), conn=Depends(get_conn)):
     raise HTTPException(404, "Technician not found.")
 
 
+def _name_taken(conn, name: str, exclude_id: int | None = None) -> bool:
+    """True if another technician has this name, comparing 'First Last' and 'Last, First' as the same."""
+    key = same_person_key(name)
+    for r in conn.execute("SELECT id, name FROM technicians"):
+        if r["id"] != exclude_id and (r["name"] == name.strip() or same_person_key(r["name"]) == key):
+            return True
+    return False
+
+
 @router.post("", status_code=201)
 def create_tech(body: TechIn, user=Depends(require_editor), conn=Depends(get_conn)):
-    if conn.execute("SELECT 1 FROM technicians WHERE name=?", (body.name.strip(),)).fetchone():
+    if _name_taken(conn, body.name):
         raise HTTPException(409, "A technician with that name already exists.")
     ts = now_iso()
     order = body.sort_order or (conn.execute("SELECT COALESCE(MAX(sort_order),0)+1 FROM technicians").fetchone()[0])
@@ -94,7 +107,7 @@ def update_tech(tech_id: int, body: TechIn, user=Depends(require_editor), conn=D
     row = conn.execute("SELECT * FROM technicians WHERE id=?", (tech_id,)).fetchone()
     if not row:
         raise HTTPException(404, "Technician not found.")
-    dup = conn.execute("SELECT id FROM technicians WHERE name=? AND id<>?", (body.name.strip(), tech_id)).fetchone()
+    dup = _name_taken(conn, body.name, exclude_id=tech_id)
     if dup:
         raise HTTPException(409, "A technician with that name already exists.")
     conn.execute(

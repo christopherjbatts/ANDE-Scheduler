@@ -3,7 +3,7 @@
 import { state } from './state.js';
 import { techVisible } from './filters.js';
 import { currentWeekIndex } from './grid.js';
-import { clientStyle, dow, esc, fmtDate, options, parseISO } from './util.js';
+import { clientStyle, dow, esc, fmtDate, options, parseISO, techName } from './util.js';
 
 function weekBlock(w) {
   const techs = state.techs.filter(techVisible);
@@ -17,7 +17,7 @@ function weekBlock(w) {
       return `<td class="cell" style="background:${bg};color:${fg};${conflict}">${list.map((a) =>
         `<span class="c">${esc(a.client)}</span>${esc([a.location, a.shift, a.method].filter(Boolean).join(' · '))}`).join('<hr style="margin:2px 0">')}</td>`;
     }).join('');
-    return `<tr><td class="tname">${esc(t.name)}</td><td>${esc(t.job_class_display)}</td>${cells}<td class="eowcol"></td></tr>`;
+    return `<tr><td class="tname">${esc(techName(t))}</td><td>${esc(t.job_class_display)}</td>${cells}<td class="eowcol"></td></tr>`;
   }).join('');
   return `<div class="callout-page">
     <div class="callout-head"><img src="/static/img/acuren_logo.png" alt="Acuren">

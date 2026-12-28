@@ -3,7 +3,7 @@ import { canEdit, state } from './state.js';
 import { assignmentMatches, resetFilters, techVisible } from './filters.js';
 import { openAssignmentDetail, openAssignmentModal } from './modals.js';
 import { handleDailyClick, renderDaily } from './daily.js';
-import { clientStyle, daysBetween, dow, esc, fmtDate, fmtRange, shiftShort, techById, techSubtitle, todayISO } from './util.js';
+import { clientStyle, daysBetween, dow, esc, fmtDate, fmtRange, formatName, shiftShort, techById, techName, techSubtitle, todayISO } from './util.js';
 
 const wrap = () => document.getElementById('grid-wrap');
 
@@ -75,7 +75,7 @@ export function renderGrid() {
   let body = '';
   for (const t of techs) {
     const tm = b.get(t.id) || new Map();
-    body += `<tr data-tech="${t.id}"><td class="tech-col"><div class="tech-name" data-tech-name="${t.id}">${esc(t.name)}</div>
+    body += `<tr data-tech="${t.id}"><td class="tech-col"><div class="tech-name" data-tech-name="${t.id}">${esc(techName(t))}</div>
       <div class="tech-meta">${esc(techSubtitle(t))}</div></td>`;
     for (const w of weeks) {
       const list = (tm.get(w.index) || []).slice().sort((x, y) => x.start_date.localeCompare(y.start_date));
@@ -109,7 +109,7 @@ export function renderConflictBanner() {
   if (!list.length) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="banner conflict"><strong>⚠ ${list.length} scheduling conflict${list.length > 1 ? 's' : ''}</strong>
     – technicians double-booked across overlapping dates. Click one to jump to it.
-    <ul>${list.map((c, k) => `<li data-k="${k}"><b>${esc(c.technician_name)}</b>: ${esc(c.a_client)} ↔ ${esc(c.b_client)}
+    <ul>${list.map((c, k) => `<li data-k="${k}"><b>${esc(techName(techById(c.technician_id)) || formatName(c.technician_name))}</b>: ${esc(c.a_client)} ↔ ${esc(c.b_client)}
       (${esc(fmtRange(c.overlap_start, c.overlap_end))})</li>`).join('')}</ul></div>`;
   el.querySelectorAll('li').forEach((li) => {
     li.onclick = () => {
@@ -201,7 +201,7 @@ export function renderList() {
   const techs = state.techs.filter(techVisible);
   const cards = techs.map((t) => {
     const list = state.assignments.filter((a) => a.technician_id === t.id && a.start_date <= w.end && a.end_date >= w.start);
-    return `<div class="card tech-card"><div class="row"><span class="tech-name">${esc(t.name)}</span>
+    return `<div class="card tech-card"><div class="row"><span class="tech-name">${esc(techName(t))}</span>
       ${techSubtitle(t) ? `<span class="muted small">${esc(techSubtitle(t))}</span>` : ''}</div>
       <div style="margin-top:6px">${list.length ? list.map((a) => chip(a, w)).join('') : '<span class="muted small">Unassigned this week</span>'}</div></div>`;
   }).join('');
