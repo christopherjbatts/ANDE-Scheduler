@@ -338,3 +338,56 @@ def apply_beaumont_tar(conn: sqlite3.Connection) -> dict:
         log.info("Migration 7: added tentative Exxon Beaumont TAR for %s (%s, %s)", tech, shift, role)
     log.info("Migration 7: Exxon Beaumont TAR added %d assignments, skipped %d", added, skipped)
     return {"added": added, "skipped": skipped}
+
+
+# BP offshore rotation, 2 weeks on / 2 weeks off, Q1 2027 (Chris, Dec 28, 2026).
+# Hitch A: Eric Scanlin and Yong Ton. Hitch B: Amine Brittain (opposite hitch).
+BP_SOURCE = "bp-offshore-rotation-q1-2027"
+BP_HITCH_A = [("2027-01-04", "2027-01-17"), ("2027-02-01", "2027-02-14"), ("2027-03-01", "2027-03-14")]
+BP_HITCH_B = [("2027-01-18", "2027-01-31"), ("2027-02-15", "2027-02-28"), ("2027-03-15", "2027-03-28")]
+BP_ROTATION = (
+    [("Eric Scanlin", s, e, "A") for s, e in BP_HITCH_A]
+    + [("Yong Ton", s, e, "A") for s, e in BP_HITCH_A]
+    + [("Amine Brittain", s, e, "B") for s, e in BP_HITCH_B]
+)
+
+
+def apply_bp_rotation(conn: sqlite3.Connection) -> dict:
+    """Add the BP offshore rotation assignments, once.
+
+    Recorded in data_loads, so restarts never duplicate them or restore deleted ones. Adds no
+    technicians: anyone not on the roster is skipped. An identical existing item is skipped.
+    Shift and method are left blank because neither was specified.
+    """
+    conn.execute("CREATE TABLE IF NOT EXISTS data_loads (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)")
+    if conn.execute("SELECT 1 FROM data_loads WHERE name=?", (BP_SOURCE,)).fetchone():
+        return {"added": 0, "skipped": 0, "already_applied": True}
+    if not conn.execute("SELECT COUNT(*) FROM technicians").fetchone()[0]:
+        return {"added": 0, "skipped": 0}
+    ts = now_iso()
+    conn.execute("INSERT INTO data_loads (name, applied_at) VALUES (?, ?)", (BP_SOURCE, ts))
+    added = skipped = 0
+    for tech, start, end, hitch in BP_ROTATION:
+        row = conn.execute("SELECT id FROM technicians WHERE name=? COLLATE NOCASE AND active=1", (tech,)).fetchone()
+        if row is None:
+            log.warning("Migration 8: %s not on the roster; BP rotation assignment skipped", tech)
+            skipped += 1
+            continue
+        exists = conn.execute(
+            """SELECT 1 FROM assignments WHERE technician_id=? AND lower(client)='bp' AND lower(location)='offshore'
+               AND start_date=? AND end_date=?""",
+            (row["id"], start, end),
+        ).fetchone()
+        if exists:
+            skipped += 1
+            continue
+        conn.execute(
+            """INSERT INTO assignments (technician_id, client, location, start_date, end_date, shift, method, notes,
+                   source, created_by, updated_by, created_at, updated_at)
+               VALUES (?, 'BP', 'Offshore', ?, ?, '', '', ?, ?, 'system', 'system', ?, ?)""",
+            (row["id"], start, end, f"2-on / 2-off rotation (Hitch {hitch})", BP_SOURCE, ts, ts),
+        )
+        added += 1
+        log.info("Migration 8: added BP offshore rotation for %s, %s to %s (Hitch %s)", tech, start, end, hitch)
+    log.info("Migration 8: BP offshore rotation added %d assignments, skipped %d", added, skipped)
+    return {"added": added, "skipped": skipped}

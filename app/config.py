@@ -49,6 +49,7 @@ CLIENTS: list[dict] = [
     {"name": "CPChem",        "color": "#5B8C2A", "text": "#FFFFFF", "aliases": ["CPCHEM", "CHEVRON PHILLIPS"]},
     {"name": "PEMEX",         "color": "#00684A", "text": "#FFFFFF", "aliases": ["PEMEX", "DEER PARK"]},
     {"name": "Training/PTO",  "color": "#9AA5B1", "text": "#1B1B1B", "aliases": ["TRAINING", "PTO", "VACATION", "HOLIDAY", "OFF"]},
+    {"name": "BP",            "color": "#007F00", "text": "#FFFFFF", "aliases": ["BP"]},
     {"name": "Other",         "color": "#52606D", "text": "#FFFFFF", "aliases": []},
 ]
 DEFAULT_CLIENT_COLOR = {"color": "#52606D", "text": "#FFFFFF"}

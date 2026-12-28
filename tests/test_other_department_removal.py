@@ -60,7 +60,7 @@ def test_live_version_4_database_loses_other_department_people_once(settings):
     from app.main import create_app
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 7
+    assert after["version"] == 8
     for name in OTHER:
         assert name not in after["techs"]
     assert after["assignments"] == kept_assignments

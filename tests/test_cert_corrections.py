@@ -131,7 +131,7 @@ def test_migration_updates_existing_deployed_db(settings):
     app = create_app(settings)
     after = snapshot(path)
 
-    assert after["version"] == 7
+    assert after["version"] == 8
     for name, methods in EXPECTED.items():
         assert json.loads(after["techs"][name]["methods"]) == methods
     # certification rows now match the corrected lists (+ untouched manual/workbook rows)
@@ -154,7 +154,7 @@ def test_migration_updates_existing_deployed_db(settings):
     assert cert_types(after, "Amine Brittain") == sorted(EXPECTED["Amine Brittain"] + ["QUPA"])
     assert cert_types(after, "Giang Nguyen") == sorted(EXPECTED["Giang Nguyen"] + ["ACCP", "CWI"])
     assert cert_types(after, "Marco Rojas") == sorted(EXPECTED["Marco Rojas"])
-    assert [a for a in after["assignments"] if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")] == before["assignments"]
+    assert [a for a in after["assignments"] if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")] == before["assignments"]
     # existing account and its password hash untouched (startup may add other seed accounts)
     chief_before = next(u for u in before["users"] if u["username"] == "chief")
     chief_after = next(u for u in after["users"] if u["username"] == "chief")
@@ -178,13 +178,13 @@ def test_migration_runs_once_and_keeps_later_edits(settings):
     create_app(settings)  # restart: migration 3 must not run again
     snap = snapshot(path)
     assert json.loads(snap["techs"]["Rodrigo Silva"]["methods"]) == ["PAUT"]
-    assert snap["version"] == 7
+    assert snap["version"] == 8
 
 
 def test_migration_from_version_0_and_1(tmp_path):
     # brand-new file: SQL migrations + data migration
     conn = db.connect(tmp_path / "new.db")
-    assert db.migrate(conn) == 7
+    assert db.migrate(conn) == 8
     conn.commit()
-    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 7
+    assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 8
     conn.close()

@@ -115,7 +115,7 @@ def test_roster_seeded(admin):
     assert by["Eric Hallberg"]["methods"] == ["UTSW", "AUTC", "PAUT", "GUL"]
     assert all(t["job_class"] in ("435", "407", "") for t in techs)
     # no fabricated schedule data
-    assert [a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")] == []
+    assert [a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")] == []
 
 
 def test_55_weeks():
@@ -260,7 +260,7 @@ def test_exports(admin):
     assert sum(1 for c in row if c.value and "Exxon/XOM" in str(c.value)) >= 10
     r = admin.get("/api/export/backup.json")
     data = r.json()
-    assert len(data["tables"]["technicians"]) == 17 and len([a for a in data["tables"]["assignments"] if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")]) == 1
+    assert len(data["tables"]["technicians"]) == 17 and len([a for a in data["tables"]["assignments"] if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")]) == 1
     assert "password_hash" not in json.dumps(data)
 
 
@@ -269,10 +269,10 @@ def test_restore(admin):
     new_assignment(admin, tid, "2026-08-03", "2026-08-07")
     backup = admin.get("/api/export/backup.json").content
     new_assignment(admin, tid, "2026-09-07", "2026-09-11")
-    assert len([a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")]) == 2
+    assert len([a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")]) == 2
     r = admin.post("/api/admin/restore", files={"file": ("b.json", backup, "application/json")})
     assert r.status_code == 200, r.text
-    assert len([a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")]) == 1
+    assert len([a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")]) == 1
 
 
 # ---------------------------------------------------------------- workbook importer (synthetic fixture)
@@ -301,7 +301,7 @@ def test_workbook_import_endpoint(admin, viewer):
     d = r.json()
     assert d["dry_run"] and d["notes_sheet"] == "ANDE NOTES" and d["assignments_found"] == 2
     assert "JOHN DOE" in d["unmatched_names"]
-    assert [a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")] == []
+    assert [a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")] == []
     assert viewer.post("/api/admin/import-workbook", files=files).status_code == 403
     r = admin.post("/api/admin/import-workbook?dry_run=false", files=files)
     assert r.json()["assignments_imported"] == 2
@@ -314,7 +314,7 @@ def test_workbook_import_endpoint(admin, viewer):
     assert "TOFD kit 2" in cosio["ande_notes"]
     # re-import replaces rather than duplicates
     admin.post("/api/admin/import-workbook?dry_run=false", files=files)
-    assert len([a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027")]) == 2
+    assert len([a for a in admin.get("/api/assignments").json() if a["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")]) == 2
 
 
 def test_import_script(tmp_path):

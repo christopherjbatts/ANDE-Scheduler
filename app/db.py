@@ -309,12 +309,22 @@ def beaumont_tar_migration(conn: sqlite3.Connection) -> None:
     apply_beaumont_tar(conn)
 
 
+def bp_rotation_migration(conn: sqlite3.Connection) -> None:
+    """Migration 8: BP offshore 2-on / 2-off rotation for Q1 2027 (see app/tar_schedule.py).
+
+    Does nothing on an empty database; init_db applies it after the roster is seeded.
+    """
+    from .tar_schedule import apply_bp_rotation
+    apply_bp_rotation(conn)
+
+
 DATA_MIGRATIONS = [
     apply_cert_corrections,
     apply_tar_migration,
     remove_other_department_migration,
     remove_open_positions_migration,
     beaumont_tar_migration,
+    bp_rotation_migration,
 ]
 
 
@@ -415,6 +425,8 @@ def init_db(settings) -> None:
         apply_tar_schedule(conn)  # idempotent; covers fresh installs where migration 4 saw an empty DB
         from .tar_schedule import apply_beaumont_tar
         apply_beaumont_tar(conn)  # idempotent; covers fresh installs where migration 7 saw an empty DB
+        from .tar_schedule import apply_bp_rotation
+        apply_bp_rotation(conn)  # idempotent; covers fresh installs where migration 8 saw an empty DB
         seed_users(conn, settings)
         conn.commit()
     finally:
