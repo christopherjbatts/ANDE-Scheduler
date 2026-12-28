@@ -145,6 +145,11 @@ CERT_CORRECTIONS: dict[str, list[str]] = {
     "Giang Nguyen": ["UTSW", "PAUT"],
     "Marco Rojas": ["UTSW", "PAUT"],
 }
+# Technicians added to an existing roster (Dec 27, 2026). Job class was not provided, so it is left blank.
+NEW_TECHNICIANS: list[dict] = [
+    dict(name="Christopher Ennis", methods=["UTSW", "AUTC", "PAUT"]),
+    dict(name="Kia Greenwood", methods=["AUTC Asst."]),
+]
 # Old roster methods that were seeded as certification rows for these technicians.
 _OLD_SEEDED_METHODS = ["PAUT", "TOFD", "UT", "AUT", "GUL"]
 
@@ -235,6 +240,35 @@ def apply_cert_corrections(conn: sqlite3.Connection) -> None:
                 )
                 existing.add(m.upper())
         log.info("Migration 3: updated certifications for %s", name)
+    add_new_technicians(conn)
+
+
+def add_new_technicians(conn: sqlite3.Connection) -> None:
+    """Append NEW_TECHNICIANS to the end of an existing roster, once.
+
+    Does nothing on an empty database (seed_roster loads the full roster, which already
+    includes them) and skips anyone already present, active or not, so no duplicates.
+    """
+    if not conn.execute("SELECT COUNT(*) FROM technicians").fetchone()[0]:
+        return
+    ts = now_iso()
+    for t in NEW_TECHNICIANS:
+        if conn.execute("SELECT 1 FROM technicians WHERE name = ? COLLATE NOCASE", (t["name"],)).fetchone():
+            continue
+        order = conn.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM technicians").fetchone()[0]
+        cur = conn.execute(
+            """INSERT INTO technicians (name, job_class, secondary_job_class, methods, offshore, ropes,
+                   notes, sort_order, created_at, updated_at) VALUES (?, '', '', ?, 0, 0, '', ?, ?, ?)""",
+            (t["name"], json.dumps(t["methods"]), order, ts, ts),
+        )
+        for m in t["methods"]:
+            conn.execute(
+                """INSERT INTO certifications (technician_id, cert_type, training_status, notes, source,
+                       created_at, updated_at) VALUES (?,?,?,?,?,?,?)""",
+                (cur.lastrowid, m, "On File - Verify Dates",
+                 "Seeded from roster - add cert number, issue and expiration dates.", "seed", ts, ts),
+            )
+        log.info("Migration 3: added technician %s", t["name"])
 
 
 # Python data migrations run after the SQL migrations, numbered consecutively.

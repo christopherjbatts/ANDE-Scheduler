@@ -10,7 +10,8 @@ from tests.conftest import make_client
 
 ROSTER = ["Flavio Silva", "Marko Alekszity", "Rodrigo Silva", "Eric Scanlin", "Michael Walker", "Nabil Ward",
           "Randy Tankersly", "Yong Ton", "Eric Hallberg", "Raafat Ghattas", "Justin Cosio", "Amine Brittain",
-          "Giang Nguyen", "Marco Rojas"]
+          "Giang Nguyen", "Marco Rojas",
+          "Christopher Ennis", "Kia Greenwood"]
 
 
 def tech_id(client, name):
@@ -112,7 +113,7 @@ def test_roster_seeded(admin):
     assert by["Flavio Silva"]["methods"] == ["UTSW", "AUTC", "PAUT", "TOFD", "TFM", "FractureM"]
     assert by["Nabil Ward"]["methods"] == ["UTSW", "AUTC"]
     assert by["Eric Hallberg"]["methods"] == ["UTSW", "AUTC", "PAUT", "GUL"]
-    assert all(t["job_class"] in ("435", "407") for t in techs)
+    assert all(t["job_class"] in ("435", "407", "") for t in techs)
     # no fabricated schedule data
     assert admin.get("/api/assignments").json() == []
 
@@ -259,7 +260,7 @@ def test_exports(admin):
     assert sum(1 for c in row if c.value and "Exxon/XOM" in str(c.value)) == 10
     r = admin.get("/api/export/backup.json")
     data = r.json()
-    assert len(data["tables"]["technicians"]) == 14 and len(data["tables"]["assignments"]) == 1
+    assert len(data["tables"]["technicians"]) == 16 and len(data["tables"]["assignments"]) == 1
     assert "password_hash" not in json.dumps(data)
 
 

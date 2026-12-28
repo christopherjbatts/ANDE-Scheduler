@@ -52,7 +52,7 @@ function renderDetail() {
       <td>${ed ? `<button class="btn small" data-edit="${c.id}">Edit</button> <button class="btn small danger" data-del="${c.id}">✕</button>` : ''}</td></tr>`).join('');
   box.innerHTML = `<div class="card">
     <div class="row"><h3 style="margin:0;font-size:18px">${esc(t.name)}</h3>
-      <span class="tag navy">Job class ${esc(t.job_class_display)}</span>${t.dual_class ? '<span class="tag red">Dual class</span>' : ''}
+      ${t.job_class_display ? `<span class="tag navy">Job class ${esc(t.job_class_display)}</span>` : ''}${t.dual_class ? '<span class="tag red">Dual class</span>' : ''}
       ${t.offshore ? '<span class="tag">Offshore</span>' : ''}${t.ropes ? '<span class="tag">Ropes</span>' : ''}
       <span class="spacer"></span>${ed ? '<button class="btn small" data-edit-tech>Edit profile</button>' : ''}
       ${isAdmin() ? '<button class="btn small danger" data-deact>Deactivate</button>' : ''}</div>
