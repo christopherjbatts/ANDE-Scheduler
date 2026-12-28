@@ -20,8 +20,8 @@ ROSTER = [
     dict(name="Raafat Ghattas",  job_class="435", secondary_job_class="470", methods=["UTSW", "AUTC", "PAUT", "TOFD", "Mskip", "FractureM"], certs=["QUPA"], offshore=False, ropes=False,
          notes="Dual job class 435 / 470 (listed under both on the source roster)."),
     dict(name="Justin Cosio",    job_class="435", secondary_job_class="", methods=["UTSW", "AUTC", "PAUT", "HT-PAUT", "TOFD", "TFM", "Mskip", "FractureM"], certs=["QUPA", "QUTE", "ISQ"], offshore=False, ropes=False),
-    dict(name="Amine Brittain",  job_class="435", secondary_job_class="", methods=["PAUT"], certs=["QUPA"], offshore=False, ropes=False),
-    dict(name="Giang Nguyen",    job_class="407", secondary_job_class="", methods=["UT"], certs=["ACCP", "CWI"], offshore=False, ropes=False,
+    dict(name="Amine Brittain",  job_class="435", secondary_job_class="", methods=["UTSW", "AUTC", "PAUT", "Mskip"], certs=["QUPA"], offshore=False, ropes=False),
+    dict(name="Giang Nguyen",    job_class="407", secondary_job_class="", methods=["UTSW", "PAUT"], certs=["ACCP", "CWI"], offshore=False, ropes=False,
          notes="ACCP UT / CWI (job class 407)."),
-    dict(name="Marco Rojas",     job_class="435", secondary_job_class="", methods=["PAUT"], certs=[], offshore=False, ropes=False),
+    dict(name="Marco Rojas",     job_class="435", secondary_job_class="", methods=["UTSW", "PAUT"], certs=[], offshore=False, ropes=False),
 ]
