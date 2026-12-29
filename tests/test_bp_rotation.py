@@ -47,7 +47,7 @@ def test_live_version_7_database_gets_bp_rotation_once(settings):
     before = snapshot(path)
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 10
+    assert after["version"] == 11
     check(path)
     assert after["techs"] == before["techs"]
     assert after["users"] == before["users"] and after["certs"] == before["certs"]

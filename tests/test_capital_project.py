@@ -36,7 +36,7 @@ def test_upgrade_from_version_9_preserves_data_and_runs_once(settings, caplog):
     caplog.set_level("INFO", logger="ande.db")
     create_app(settings)
     after = snapshot(settings.db_path)
-    assert after["version"] == 10
+    assert after["version"] == 11
     assert [a for a in after["assignments"] if a["source"] not in (SOURCE, "fmc-muller-giang-2026-12")] == before["assignments"]
     for key in ("users", "techs", "certs"):
         assert after[key] == before[key]

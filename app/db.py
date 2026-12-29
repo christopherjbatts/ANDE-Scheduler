@@ -348,6 +348,12 @@ def capital_project_migration(conn: sqlite3.Connection) -> None:
     apply_fmc_muller(conn)
 
 
+def vertex_ta_migration(conn: sqlite3.Connection) -> None:
+    """Migration 11: add Raafat Ghattas's Vertex TA once."""
+    from .vertex_ta import apply_vertex_ta
+    apply_vertex_ta(conn)
+
+
 DATA_MIGRATIONS = [
     apply_cert_corrections,
     apply_tar_migration,
@@ -357,6 +363,7 @@ DATA_MIGRATIONS = [
     bp_rotation_migration,
     remove_off_ropes_migration,
     capital_project_migration,
+    vertex_ta_migration,
 ]
 
 
@@ -463,6 +470,8 @@ def init_db(settings) -> None:
         apply_capital_project(conn)  # idempotent; covers fresh installs where migration 10 saw an empty DB
         from .fmc_muller import apply_fmc_muller
         apply_fmc_muller(conn)  # idempotent; covers fresh installs where migration 10 saw an empty DB
+        from .vertex_ta import apply_vertex_ta
+        apply_vertex_ta(conn)  # idempotent; covers fresh installs where migration 11 saw an empty DB
         seed_users(conn, settings)
         conn.commit()
     finally:

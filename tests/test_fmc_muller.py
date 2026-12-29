@@ -60,7 +60,7 @@ def test_version_9_upgrade_adds_fmc_muller_once(settings, caplog):
     caplog.set_level("INFO", logger="ande.db")
     create_app(settings)
     after = snapshot(settings.db_path)
-    assert after["version"] == 10
+    assert after["version"] == 11
     new_sources = (SOURCE, "capital-project-2026-12")
     assert [a for a in after["assignments"] if a["source"] not in new_sources] == before["assignments"]
     for key in ("users", "techs", "certs"):
