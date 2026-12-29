@@ -61,7 +61,7 @@ def test_live_version_5_database_loses_open_positions_once(settings):
     from app.main import create_app
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 9
+    assert after["version"] == 10
     for name in OPEN:
         assert name not in after["techs"]
     assert after["assignments"] == kept

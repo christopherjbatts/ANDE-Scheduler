@@ -7,7 +7,7 @@ from tests.test_app import new_assignment, tech_id
 
 
 def spans(client, tid):
-    rows = [a for a in client.get("/api/assignments").json() if a["technician_id"] == tid and a["source"] != "bp-offshore-rotation-q1-2027"]
+    rows = [a for a in client.get("/api/assignments").json() if a["technician_id"] == tid and a["source"] not in ("bp-offshore-rotation-q1-2027", "capital-project-2026-12", "fmc-muller-giang-2026-12")]
     return sorted((a["start_date"], a["end_date"], a["client"]) for a in rows)
 
 
@@ -177,13 +177,13 @@ def test_migration_from_previous_schema_preserves_weekly_assignments(tmp_path):
     assert db.migrate(conn) == len(db.MIGRATIONS) + len(db.DATA_MIGRATIONS) >= 3
     conn.commit()
     assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == len(db.MIGRATIONS) + len(db.DATA_MIGRATIONS)
-    after = [tuple(r) for r in conn.execute("SELECT * FROM assignments WHERE id < 100 ORDER BY id") if r["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")]
+    after = [tuple(r) for r in conn.execute("SELECT * FROM assignments WHERE id < 100 ORDER BY id") if r["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027", "capital-project-2026-12", "fmc-muller-giang-2026-12")]
     assert after == before
     idx = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
     assert "ix_assign_dates" in idx
     # running again is a no-op
     db.migrate(conn)
-    assert [tuple(r) for r in conn.execute("SELECT * FROM assignments ORDER BY id") if r["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")] == before
+    assert [tuple(r) for r in conn.execute("SELECT * FROM assignments ORDER BY id") if r["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027", "capital-project-2026-12", "fmc-muller-giang-2026-12")] == before
     conn.close()
 
 
@@ -192,7 +192,7 @@ def test_app_start_migrates_legacy_db_and_weekly_stays_editable(settings):
     from app.main import create_app
     c = make_client(create_app(settings), "chief", "admin-password-123")
     rows = c.get("/api/assignments").json()
-    rows = [r for r in rows if r["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027")]
+    rows = [r for r in rows if r["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027", "capital-project-2026-12", "fmc-muller-giang-2026-12")]
     assert [(r["id"], r["client"], r["start_date"], r["end_date"]) for r in rows] == [
         (7, "Shell", "2026-01-05", "2026-01-11"), (8, "BASF", "2026-01-12", "2026-01-16")]
     # shows on each day of its week in day queries
@@ -205,7 +205,7 @@ def test_app_start_migrates_legacy_db_and_weekly_stays_editable(settings):
     r = c.post("/api/assignments/8/day", json={"day": "2026-01-14", "action": "replace",
                                                "assignment": payload(a, client="PIC", technician_id=1)})
     assert r.status_code == 200, r.text
-    got = sorted((x["start_date"], x["end_date"], x["client"]) for x in c.get("/api/assignments").json() if x["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027"))
+    got = sorted((x["start_date"], x["end_date"], x["client"]) for x in c.get("/api/assignments").json() if x["source"] not in ("tar-q1-2027", "tar-exxon-beaumont-2027", "bp-offshore-rotation-q1-2027", "capital-project-2026-12", "fmc-muller-giang-2026-12"))
     assert got == [("2026-01-05", "2026-01-09", "Shell"), ("2026-01-12", "2026-01-13", "BASF"),
                    ("2026-01-14", "2026-01-14", "PIC"), ("2026-01-15", "2026-01-16", "BASF")]
     raw = sqlite3.connect(settings.db_path)

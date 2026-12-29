@@ -56,7 +56,7 @@ def test_live_version_6_database_gets_beaumont_once(settings):
     before = snapshot(path)
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 9
+    assert after["version"] == 10
     check(path)
     assert after["techs"] == before["techs"]
     assert after["users"] == before["users"] and after["certs"] == before["certs"]

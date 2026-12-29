@@ -340,6 +340,14 @@ def remove_off_ropes_migration(conn: sqlite3.Connection) -> None:
         log.info("Migration 9: removed OFF and ROPES from %s (%d certification row(s))", name, n)
 
 
+def capital_project_migration(conn: sqlite3.Connection) -> None:
+    """Migration 10: add Capital Project, and Giang Nguyen's FMC and Muller weeks, once."""
+    from .capital_project import apply_capital_project
+    from .fmc_muller import apply_fmc_muller
+    apply_capital_project(conn)
+    apply_fmc_muller(conn)
+
+
 DATA_MIGRATIONS = [
     apply_cert_corrections,
     apply_tar_migration,
@@ -348,6 +356,7 @@ DATA_MIGRATIONS = [
     beaumont_tar_migration,
     bp_rotation_migration,
     remove_off_ropes_migration,
+    capital_project_migration,
 ]
 
 
@@ -450,6 +459,10 @@ def init_db(settings) -> None:
         apply_beaumont_tar(conn)  # idempotent; covers fresh installs where migration 7 saw an empty DB
         from .tar_schedule import apply_bp_rotation
         apply_bp_rotation(conn)  # idempotent; covers fresh installs where migration 8 saw an empty DB
+        from .capital_project import apply_capital_project
+        apply_capital_project(conn)  # idempotent; covers fresh installs where migration 10 saw an empty DB
+        from .fmc_muller import apply_fmc_muller
+        apply_fmc_muller(conn)  # idempotent; covers fresh installs where migration 10 saw an empty DB
         seed_users(conn, settings)
         conn.commit()
     finally:

@@ -43,7 +43,7 @@ def test_live_version_8_database_loses_off_and_ropes_once(settings):
 
     create_app(settings)
     after = snapshot(path)
-    assert after["version"] == 9
+    assert after["version"] == 10
     for name, methods in THREE.items():
         t = after["techs"][name]
         assert t["offshore"] == 0 and t["ropes"] == 0
